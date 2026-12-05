@@ -1,0 +1,2 @@
+- Typecheck with `npm run lint`, which runs `tsc --noEmit`.
+- Use the language codes EN, JP, TC, SC and KR from `shared/caseLanguage.ts` for case languages.

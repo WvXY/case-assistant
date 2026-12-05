@@ -1,0 +1,8 @@
+{
+  "name": "Case Assistant",
+  "description": "AI workspace for support engineers: quick replies, draft rewriting, documentation-grounded fact checking, case closing, escalation templates (consults, bug reports, incidents), and live chat for any product.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

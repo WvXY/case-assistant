@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Legacy Firebase config (no longer used; kept ignored so it is never committed)
+firebase-applet-config.json
+
+# AI Studio workspace artifacts
+.aistudio/
+
+# Local Claude Code config
+.claude/
