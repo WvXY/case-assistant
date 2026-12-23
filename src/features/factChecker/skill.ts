@@ -11,6 +11,7 @@ export const factCheckerSkill = {
   id: 'factChecker',
   label: 'Fact Checker',
   Icon: ShieldCheck,
+  defaultColor: 'emerald',
   group: 'Investigate',
   key: 8,
   keywords: 'verify claims sources documentation citations',

@@ -95,7 +95,12 @@ export interface PresetItem {
   text: string;
 }
 
-export type ThemeColor = 'zinc' | 'blue' | 'indigo' | 'emerald' | 'amber' | 'rose';
+export const THEME_COLORS = {
+  indigo: 'Indigo', blue: 'Ocean', cyan: 'Lagoon',
+  emerald: 'Emerald', amber: 'Amber', rose: 'Rose',
+  violet: 'Violet', fuchsia: 'Orchid', zinc: 'Graphite',
+} as const;
+export type ThemeColor = keyof typeof THEME_COLORS;
 
 export interface UserSettings {
   products?: Product[];
@@ -125,6 +130,7 @@ export interface UserSettings {
   defaultCustomInstructions?: string;
   layoutMode?: 'compact' | 'comfortable';
   themeColor?: ThemeColor;
+  tabColorMode?: 'individual' | 'shared';
   tabColors?: Partial<Record<ToolId, ThemeColor>>;
   uiStyle?: 'modern' | 'minimalism' | 'glass' | 'neumorphism' | 'mondrian';
   uiFont?: 'geist' | 'system' | 'serif';

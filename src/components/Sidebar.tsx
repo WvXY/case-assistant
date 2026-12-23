@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Keyboard, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, type LucideIcon } from 'lucide-react';
 import { DIALOG_SKILLS, WORKSPACE_SKILLS, type ActiveModuleType, type DialogSkillId } from '@/src/skills/registry';
-import type { UserSettings } from '@/src/types';
+import type { TabThemes } from '@/src/lib/tabThemes';
 
 interface SidebarProps {
   activeModule: ActiveModuleType;
@@ -13,7 +13,7 @@ interface SidebarProps {
   onOpenDialogSkill: (id: DialogSkillId) => void;
   isCollapsed: boolean;
   onToggleSidebar: () => void;
-  colors: UserSettings['tabColors'];
+  colors: TabThemes;
 }
 
 const modKey = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
@@ -23,7 +23,7 @@ const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 
 function BrandMark() {
   return (
-    <div className="size-7 rounded-lg bg-brand text-white flex items-center justify-center shrink-0">
+    <div className="size-7 rounded-lg bg-brand text-primary-foreground flex items-center justify-center shrink-0">
       <Sparkles className="size-4" />
     </div>
   );
@@ -50,7 +50,7 @@ export const Sidebar = memo(function Sidebar({
 
   const row = (isActive?: boolean) =>
     `w-full h-9 in-data-[layout-mode=compact]:h-8 rounded-lg flex items-center text-sm transition-colors cursor-pointer ${FOCUS} ${isCollapsed ? 'justify-center' : 'gap-2.5 px-2.5'} ${
-      isActive ? 'bg-brand-soft text-brand font-medium' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+      isActive ? 'bg-brand-soft text-brand font-semibold inset-ring-1 inset-ring-brand/20' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
     }`;
 
   const sidebarButton = (item: { color?: string; label: string; Icon: LucideIcon; onClick: () => void; isActive?: boolean }) => (
@@ -89,7 +89,7 @@ export const Sidebar = memo(function Sidebar({
             <div key={group} className="space-y-0.5">
               {!isCollapsed && <p className="px-2.5 pb-1 in-data-[layout-mode=compact]:pb-0.5 text-[12px] font-medium text-muted-foreground">{group}</p>}
               {WORKSPACE_SKILLS.filter(tool => tool.group === group).map(({ id, label, Icon }) =>
-                sidebarButton({ label, Icon, color: colors?.[id], onClick: () => setActiveModule(id), isActive: activeModule === id })
+                sidebarButton({ label, Icon, color: colors[id], onClick: () => setActiveModule(id), isActive: activeModule === id })
               )}
             </div>
           ))}
@@ -126,19 +126,19 @@ export const Sidebar = memo(function Sidebar({
           </div>
         </div>
         <nav aria-label="Tools" className="flex gap-1 px-2 pb-2 overflow-x-auto no-scrollbar">
-          {WORKSPACE_SKILLS.map(({ id, label }) => (
+          {WORKSPACE_SKILLS.map(({ id, label, Icon }) => (
             <button
               key={id}
               ref={activeModule === id ? scrollTabIntoView : undefined}
               type="button"
               onClick={() => setActiveModule(id)}
-              data-theme-color={colors?.[id]}
+              data-theme-color={colors[id]}
               aria-current={activeModule === id ? 'page' : undefined}
-              className={`h-9 px-3 rounded-lg text-sm whitespace-nowrap shrink-0 cursor-pointer ${FOCUS} ${
-                activeModule === id ? 'bg-brand-soft text-brand font-medium' : 'text-muted-foreground'
+              className={`flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm whitespace-nowrap shrink-0 cursor-pointer ${FOCUS} ${
+                activeModule === id ? 'bg-brand-soft text-brand font-semibold inset-ring-1 inset-ring-brand/20' : 'text-muted-foreground'
               }`}
             >
-              {label}
+              <Icon className="size-4 shrink-0 text-brand" />{label}
             </button>
           ))}
         </nav>

@@ -1,29 +1,60 @@
 # Case Assistant
 
-An AI workspace for support engineers. Paste your rough notes or a customer's email and get a reply that's ready to send, in English, Japanese, Traditional Chinese, Simplified Chinese, or Korean.
+Turn a support thread into an evidence-backed case brief, a customer reply, and a separate internal note. Use the **web app** to work through a case, or take any of the **nine standalone Markdown skills** into another agent.
 
-![Quick Reply turning rough notes and a customer's email into a ready-to-send reply and an internal case note](docs/images/quick-reply.png)
+[Try the examples](docs/showcase.md) · [Screenshot gallery](docs/showcase.md#screenshots) · [Quick start](#quick-start) · [Agent skills](#portable-agent-skills)
 
-| Module | Use it to |
+[![Illustrated example: a test page printed at 09:15 UTC, but the original posters are still unconfirmed. Quick Reply keeps the operator's check separate from Mira's email.](docs/images/workshop-case.png)](docs/showcase.md#understand-case)
+
+**Try the illustrated case without a key:** Open **Understand Case → View sample**. Select **Test page printed**, then **Posters unconfirmed**. The printer is working again, but is Mira’s order ready to collect?
+
+## Quick start
+
+With Node.js 22.12 or newer, run these commands in the project directory:
+
+```bash
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000). The built-in case sample, [template previews](docs/showcase.md#email-templates), and [manual time conversion](docs/showcase.md#time-converter) work without a Gemini API key.
+
+For AI features, add a [Gemini API key](https://aistudio.google.com/apikey) in **Settings → AI & Defaults** and select **Save**. A deployment can also supply a server key. Set your products and documentation sources in **Settings → Products** and your sign-off in **Signatures**.
+
+The app supports **English, Japanese, Traditional Chinese, Simplified Chinese, and Korean**. Review customer-facing text before copying it into a ticket.
+
+## Explore the workspace
+
+| Tool | What to try | Shortcut |
+| --- | --- | --- |
+| [Understand Case](docs/showcase.md#understand-case) | Trace a timeline from a finding back to the original notes. | `Alt+1` |
+| [Quick Reply](docs/showcase.md#quick-reply) | Compare concise, default, and extended replies in the same tone. | `Alt+2` |
+| [Draft Rewriter](docs/showcase.md#draft-rewriter) | Shorten a draft without turning an update deadline into a fix deadline. | `Alt+3` |
+| [Chat Support](docs/showcase.md#chat-support) | Choose between a direct answer, a diagnostic question, and a hold. | `Alt+4` |
+| [Closing Case](docs/showcase.md#closing-case) | Compare a confirmed resolution with a no-response closure. | `Alt+5` |
+| [Escalation](docs/showcase.md#escalation) | Hand off the case with the next action and owner clearly identified. | `Alt+6` |
+| [Email Templates](docs/showcase.md#email-templates) | Fill the **Share progress** starter without changing the saved template. | `Alt+7` |
+| [Fact Checker](docs/showcase.md#fact-checker) | Check an HTTP claim against an official reference. | `Alt+8` |
+
+Press **Ctrl/⌘ + K** to search tools and actions. **Time converter** opens over your current tab. Quick Reply and Draft Rewriter check generated drafts against the source notes; Fact Checker handles public documentation claims.
+
+### Tab themes
+
+[![Default tab themes in light and dark: Understand Case in Indigo, Fact Checker in Emerald, Quick Reply in Ocean, Draft Rewriter in Violet, Chat Support in Lagoon, Closing Case in Amber, Escalation in Rose, and Email Templates in Orchid.](docs/images/tab-themes.png)](docs/settings.md#appearance)
+
+In **Settings → Appearance**, choose **Per tab** to assign colors individually or **One color** to use a shared accent without losing your choices. Pick **Workspace** for any tab that should follow the global color. Select **Save changes** to keep your preferences in this browser.
+
+### Screenshots
+
+These details show an earlier interface. [Browse all six screenshots](docs/showcase.md#screenshots) or [follow the current walkthrough](docs/showcase.md#understand-case).
+
+| Compare a draft with its rewrite | Choose a live-chat response |
 | --- | --- |
-| **Understand Case** | Trace a case through its timeline, connected components, evidence, and next steps. |
-| **Quick Reply** | Turn notes and an optional customer email into concise, default, and extended replies in the same tone, plus a separate case note. |
-| **Draft Rewriter** | Rewrite an existing draft, check facts and commitments, or run your own review criteria. |
-| **Chat Support** | Write live-chat replies turn by turn, or pick from three short suggestions. |
-| **Fact Checker** | Check each sentence of a draft against official documentation, look up a single claim, or write a cited email from notes. |
-| **Closing Case** | Write a closing email (resolved, or closed for no response) and an internal closing note from the case history. |
-| **Escalation** | Fill a consult, bug report, or incident template from messy notes, or use your own templates. |
-| **Email Templates** | Fill, edit, and optionally improve reusable replies in five languages. |
+| [![Draft Rewriter with the original text beside a revision](docs/images/details/draft-rewriter.webp)](docs/images/draft-rewriter.png) | [![Chat Support with three editable response options](docs/images/details/chat-support.webp)](docs/images/chat-support.png) |
 
-Press **Ctrl/⌘ + K** to search tools and actions. **Time converter** works offline for individual times and can also find timestamps in pasted notes using Gemini.
+## Portable agent skills
 
-Quick Reply and Draft Rewriter check each draft against your notes before you see it, and flag anything they had to correct or couldn't answer. Replies and closing emails can be scanned for AI-sounding phrasing and fixed in one click. Output is plain text, ready to paste into any ticketing system.
-
-There's no login and no database: settings, products, templates, and history stay in your browser. Built with React, Vite, Express, and the Gemini API.
-
-## Use the workflows in another agent
-
-Each workflow is also a standalone [Markdown agent skill](.agents/skills/). These instructions do not require the web app, Node.js, or a Gemini API key. Your agent supplies its own model and tools.
+Each workflow is a self-contained `SKILL.md`. Copy a folder from [the skill library](.agents/skills/) into your agent's skills directory, keeping the folder name and file together. If your agent doesn't discover skills, attach the Markdown file to your request. These instructions don't require this app, Node.js, or a Gemini key. The receiving agent supplies its own model and tools.
 
 | Investigate | Write | Close, escalate, and reuse |
 | --- | --- | --- |
@@ -31,63 +62,20 @@ Each workflow is also a standalone [Markdown agent skill](.agents/skills/). Thes
 | [Fact Checker](.agents/skills/fact-checker/SKILL.md) | [Draft Rewriter](.agents/skills/draft-rewriter/SKILL.md) | [Escalation](.agents/skills/escalation/SKILL.md) |
 | [Time Converter](.agents/skills/time-converter/SKILL.md) | [Chat Support](.agents/skills/chat-support/SKILL.md) | [Email Templates](.agents/skills/email-templates/SKILL.md) |
 
-**Install one or all:** Copy the desired folders from `.agents/skills/` into the destination agent's skills directory. Keep the folder name and `SKILL.md` together, for example `.agents/skills/quick-reply/SKILL.md` in a workspace that discovers that location. For agents without skill discovery, attach the individual Markdown file or paste its instructions alongside your request.
+**Example request:**
 
-**Try it:** “Use quick-reply to draft a concise email and an internal note. The customer asks whether yesterday's exports were delivered. New exports work again, but delivery of the earlier files is still unconfirmed.”
-
-Supply sanitized context, signature, and preferences with the request. Skills cannot read the app's browser settings or history. Fact Checker needs accessible sources to verify a claim; regional time conversion needs reliable timezone rules. Each file explains what to do when evidence or tools are missing.
-
-**Before team use:** Keep drafts in a private review channel and have a person approve customer-facing text. These Markdown instructions do not enforce tool permissions. See [testing and packaging the skills](evals/README.md) for the offline checks, sample requests, and release process.
-
-## Screenshots
-
-These examples show an earlier layout. For current controls, see [Using the modules](docs/modules.md).
-
-**Draft Rewriter:** rewrite a draft with a preset style, fine-tune directness, empathy, and responsibility, and compare before and after.
-
-![Draft Rewriter showing a rewritten draft next to the style controls](docs/images/draft-rewriter.png)
-
-**Chat Support:** get three short reply options for the customer's latest chat message.
-
-![Chat Support showing three reply options for a customer's chat message](docs/images/chat-support.png)
-
-**Fact Checker:** check each claim in a draft against official documentation, with sources.
-
-![Fact Checker showing findings for each claim in a draft](docs/images/fact-checker.png)
-
-**Closing Case:** write the closing email and internal note from the case history.
-
-![Closing Case showing a generated closing email](docs/images/closing-case.png)
-
-**Escalation:** fill a consult, bug report, or incident template from messy notes.
-
-![Escalation showing a filled Technical Consult template](docs/images/escalation.png)
-
-## Quick start
-
-Use Node.js 22.12 or later and a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey).
-
-```bash
-npm install
+```text
+Use quick-reply. Write one concise email to Mira and a separate internal note.
+A test page printed after the queue resumed. The original poster jobs are still
+unconfirmed. The operator needs to check the completed jobs. No pickup ETA.
 ```
 
-```bash
-npm run dev
-```
+See the [example reply and internal note](docs/showcase.md#quick-reply) or the [testing and packaging guide](evals/README.md). Skills don't inherit browser settings or enforce tool permissions. Fact checking needs accessible sources; regional time conversion needs reliable timezone rules.
 
-Open http://localhost:3000. Try **Understand Case → View sample** without a key, or set up AI generation:
+## Privacy and deployment
 
-1. In **Settings → AI & Defaults**, paste your Gemini API key.
-2. In **Settings → Products**, replace the sample Google Cloud products with the products you support.
-3. In **Settings → Signatures**, enter your name for each language you reply in.
+There is no built-in login or database. The browser stores settings, the user's key, and work history. AI actions send relevant content through the app server to Gemini; some tools also use Google Search. Use sanitized examples, not secrets or confidential customer data. **Restrict access before configuring a shared server key.** See [access control and data flow](docs/deployment.md#access-control).
 
 ## Documentation
 
-- [Using the modules](docs/modules.md): what each module does and how to get good results.
-- [Settings](docs/settings.md): every in-app setting, and how products are used.
-- [Deploying](docs/deployment.md): environment variables, production builds, access control, and where data goes.
-- [Development](docs/development.md): project layout, the API, and where to change prompts and defaults.
-
-## License
-
-[MIT](LICENSE)
+[Showcase and screenshots](docs/showcase.md) · [Using the modules](docs/modules.md) · [Settings](docs/settings.md) · [Deployment](docs/deployment.md) · [Development](docs/development.md) · [MIT license](LICENSE)

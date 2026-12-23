@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { UserSettings } from '@/src/types';
+import { colorPreferences } from '@/src/lib/tabThemes';
 import { getSavedSettings, SETTINGS_STORAGE_KEY } from '@/src/lib/customization';
 
 function loadSettings(): UserSettings {
@@ -8,6 +9,7 @@ function loadSettings(): UserSettings {
   return {
     layoutMode: 'compact',
     ...saved,
+    ...colorPreferences(saved),
     names: { EN: '', TC: '', SC: '', JP: '', KR: '', ...saved.names },
   };
 }

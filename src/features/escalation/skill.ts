@@ -10,6 +10,7 @@ export const escalationSkill = {
   legacyIds: ['consult'],
   label: 'Escalation',
   Icon: FileStack,
+  defaultColor: 'rose',
   group: 'Escalate & reuse',
   key: 6,
   keywords: 'consult bug incident handover template',

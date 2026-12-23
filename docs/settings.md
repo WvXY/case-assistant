@@ -33,7 +33,10 @@ Each setting starts from the built-in default and can be reset to it. A setting 
 
 ## Appearance
 
-- **Accent color:** choose a global accent or override it for individual tools.
+[![Default tab themes, paired light and dark previews, and Alt shortcuts for each workspace tool](images/tab-themes.png)](showcase.md#current-tab-colors)
+
+- **Tab themes:** choose **Per tab** for a separate color on each of the eight workspace tabs, or **One color** to share the workspace color without losing your picks. The tab colors also appear in navigation and search. New workspaces start with eight distinct colors. Existing custom colors are preserved.
+- **Workspace color:** sets the accent for Settings and every tab set to **Workspace**. Choose **Reset tab colors** to restore the eight defaults. Preview your changes immediately, then choose **Save changes** to keep them in this browser.
 - **Style and typography:** choose a workspace style, interface and code fonts, and text size. Fonts and browser tab icons are local; no external font or icon service is required.
 - **Density:** Compact fits more on screen; Comfortable adds more space around panels.
 - **Theme:** Light or Dark. You can also switch from the sidebar.

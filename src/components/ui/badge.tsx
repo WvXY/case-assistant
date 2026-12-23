@@ -18,7 +18,7 @@ const badgeVariants = cva(
           "border-transparent bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100",
         link: "text-foreground underline-offset-4 hover:underline",
         glass: "bg-muted text-muted-foreground",
-        liquid: "bg-brand text-white",
+        liquid: "bg-brand text-primary-foreground",
       },
     },
     defaultVariants: {

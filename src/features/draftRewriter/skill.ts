@@ -14,6 +14,7 @@ export const draftRewriterSkill = {
   id: 'draftRewriter',
   label: 'Draft Rewriter',
   Icon: Wand2,
+  defaultColor: 'violet',
   group: 'Write',
   key: 3,
   keywords: 'review rewrite skills tone risk persona',

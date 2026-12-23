@@ -1,5 +1,7 @@
 # Using the modules
 
+For a hands-on introduction, [follow a workshop printing case](showcase.md) from the first report to the closing email. Start with three examples that need no Gemini key, or [browse the screenshot gallery](showcase.md#screenshots).
+
 Use the sidebar or phone tabs to switch between eight tools. Press **Ctrl/⌘ + K** to find tools and actions by name or keyword. Use the arrow keys to move, Enter to choose, or Escape to dismiss. The sidebar collapses automatically on narrower desktops until you explicitly expand or collapse it.
 
 ## Languages

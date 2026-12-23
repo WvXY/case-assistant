@@ -31,7 +31,7 @@ export default function App() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const dialogSkill = DIALOG_SKILLS.find(skill => skill.id === dialog);
   const [selectedText, setSelectedText] = useState('');
-  const { isDarkMode, setIsDarkMode } = useAppearance(userSettings, activeModule);
+  const { isDarkMode, setIsDarkMode, tabThemes } = useAppearance(userSettings, activeModule);
   const [sidebar, setSidebar] = usePersistentState('tsr_sidebar_collapsed', 'auto');
   const wide = useMinWidth(1120);
   const desktop = useMinWidth(768);
@@ -90,10 +90,12 @@ export default function App() {
   }, [openSettings]);
 
   const commands: Command[] = [
-    ...WORKSPACE_SKILLS.map(({ id, label, Icon, keywords, key }) => ({ label, Icon, keywords, shortcut: `Alt ${key}`, run: () => setActiveModule(id) })),
+    ...WORKSPACE_SKILLS.map(({ id, label, Icon, keywords, key }) => ({
+      label, Icon, keywords, color: tabThemes[id], shortcut: `Alt ${key}`, run: () => setActiveModule(id),
+    })),
     ...DIALOG_SKILLS.map(({ id, label, Icon, keywords }) => ({ label, Icon, keywords, run: () => setDialog(id) })),
     { label: 'Settings', Icon: Settings, keywords: 'products signatures defaults API key', run: () => openSettings('signatures') },
-    { label: 'Appearance', Icon: Palette, keywords: 'theme font color favicon', run: () => openSettings('appearance') },
+    { label: 'Appearance', Icon: Palette, keywords: 'theme font color tab colors favicon', run: () => openSettings('appearance') },
     { label: isDarkMode ? 'Light mode' : 'Dark mode', Icon: isDarkMode ? Sun : Moon, keywords: 'toggle theme', run: () => setIsDarkMode(!isDarkMode) },
     { label: 'Keyboard shortcuts', Icon: Keyboard, keywords: 'help keys', run: () => setDialog('shortcuts') },
   ];
@@ -108,7 +110,7 @@ export default function App() {
       <TooltipProvider>
         <div data-layout-mode={userSettings.layoutMode || 'compact'} className="flex flex-col md:flex-row h-dvh bg-background text-foreground overflow-hidden font-sans relative">
           <Sidebar activeModule={activeModule} setActiveModule={setActiveModule} isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode}
-            isCollapsed={collapsed} onToggleSidebar={toggleSidebar} colors={userSettings.tabColors}
+            isCollapsed={collapsed} onToggleSidebar={toggleSidebar} colors={tabThemes}
             onOpenShortcuts={() => openDialog('shortcuts')} onSearch={() => openDialog('commands')} onOpenDialogSkill={openDialog} />
           <main className={`flex-1 flex min-h-0 min-w-0 overflow-hidden ${userSettings.layoutMode === 'comfortable' ? 'p-4 sm:p-6' : 'p-2 sm:p-3'}`}>
             <Suspense fallback={<p role="status" className="m-auto text-sm text-muted-foreground">Loading workspace…</p>}>

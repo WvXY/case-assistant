@@ -124,7 +124,7 @@ export function SentenceCard({
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="rounded-lg px-1.5 py-0.2 bg-brand text-white text-[12px] font-semibold">
+                              <span className="rounded-lg px-1.5 py-0.2 bg-brand text-primary-foreground text-[12px] font-semibold">
                                 [{doc.refIndex || dIdx + 1}] {doc.domain || 'Official Doc'}
                               </span>
                               <a
@@ -208,7 +208,7 @@ export function SentenceCard({
                       e.stopPropagation();
                       handleDeepVerifySingleSentence(item);
                     }}
-                    className="rounded-lg px-2 py-0.5 text-[12px] font-semibold bg-brand text-white border border-border cursor-pointer shrink-0"
+                    className="rounded-lg px-2 py-0.5 text-[12px] font-semibold bg-brand text-primary-foreground border border-border cursor-pointer shrink-0"
                   >
                     Find a source
                   </button>

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import type { UserSettings } from '@/src/types';
+import type { ThemeColor, UserSettings } from '@/src/types';
 
 export interface SkillContext {
   userSettings: UserSettings;
@@ -31,6 +31,7 @@ interface Skill<Props> {
 export interface WorkspaceSkill extends Skill<WorkspaceProps> {
   group: string;
   key: number;
+  defaultColor: ThemeColor;
   legacyIds?: readonly string[];
   newSession?: { label: string; event: string };
   draftSource?: { value: string; read: (storage?: Pick<Storage, 'getItem'>) => string };

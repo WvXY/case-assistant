@@ -17,6 +17,7 @@ export const quickReplySkill = {
   id: 'quickReply',
   label: 'Quick Reply',
   Icon: Zap,
+  defaultColor: 'blue',
   group: 'Write',
   key: 2,
   keywords: 'email notes concise default extended',

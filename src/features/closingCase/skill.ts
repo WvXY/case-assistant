@@ -10,6 +10,7 @@ export const closingCaseSkill = {
   id: 'closingCase',
   label: 'Closing Case',
   Icon: FileCheck,
+  defaultColor: 'amber',
   group: 'Write',
   key: 5,
   keywords: 'close resolved no response',

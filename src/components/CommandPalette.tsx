@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Search, type LucideIcon } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from './ui/dialog';
 import { filterCommands } from '@/src/lib/workspaceNavigation';
+import type { ThemeColor } from '@/src/types';
 
 export interface Command {
   label: string;
   keywords: string;
   shortcut?: string;
+  color?: ThemeColor;
   Icon: LucideIcon;
   run: () => void;
 }
@@ -51,11 +53,11 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
           />
         </div>
         <div role="listbox" id="commands" ref={list} aria-label="Commands" className="p-1.5 max-h-[55dvh] overflow-y-auto">
-          {matches.map(({ label, shortcut, Icon }, i) => (
-            <div key={label} id={`cmd-${i}`} role="option" aria-selected={i === index}
+          {matches.map(({ label, shortcut, Icon, color }, i) => (
+            <div key={label} id={`cmd-${i}`} role="option" aria-selected={i === index} data-theme-color={color}
               onPointerMove={() => setIndex(i)} onClick={() => execute(matches[i])}
               className="flex items-center gap-3 px-3 h-10 rounded-lg cursor-pointer aria-selected:bg-brand-soft aria-selected:text-brand">
-              <Icon className="size-4 shrink-0" />{label}
+              <Icon className={`size-4 shrink-0 ${color ? 'text-brand' : ''}`} />{label}
               {shortcut && <kbd className="ml-auto font-sans text-xs text-muted-foreground">{shortcut}</kbd>}
             </div>
           ))}

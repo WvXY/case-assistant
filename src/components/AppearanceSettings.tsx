@@ -1,13 +1,11 @@
-import { Laptop, Moon, Sun } from 'lucide-react';
-import type { ThemeColor, UserSettings } from '@/src/types';
+import { Check, Laptop, Moon, RotateCcw, Sun } from 'lucide-react';
+import { THEME_COLORS, type ThemeColor, type UserSettings } from '@/src/types';
+import { colorPreferences, DEFAULT_TAB_COLORS, isThemeColor } from '@/src/lib/tabThemes';
 import { WORKSPACE_SKILLS } from '@/src/skills/registry';
 import { getFavicon, ICONS } from '@/src/lib/favicon';
 import { Segmented } from './ui/segmented';
 
-const accents: Record<ThemeColor, string> = {
-  indigo: 'Indigo', blue: 'Ocean', emerald: 'Emerald', amber: 'Amber', rose: 'Rose', zinc: 'Graphite',
-};
-const colors = Object.keys(accents) as ThemeColor[];
+const colors = Object.keys(THEME_COLORS) as ThemeColor[];
 const panel = 'min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm space-y-4';
 const row = 'flex items-center justify-between flex-wrap gap-2 text-sm';
 const select = 'h-8 rounded-lg border border-border bg-card px-2 text-xs cursor-pointer';
@@ -21,6 +19,7 @@ interface Props {
 
 export function AppearanceSettings({ settings, onChange, dark, setDark }: Props) {
   const update = (changes: Partial<UserSettings>) => onChange({ ...settings, ...changes });
+  const { themeColor, tabColorMode, tabColors } = colorPreferences(settings);
   return (
     <div className="grid gap-4 lg:grid-cols-2 items-start">
       <section className={panel}>
@@ -66,28 +65,58 @@ export function AppearanceSettings({ settings, onChange, dark, setDark }: Props)
         </div>
       </section>
       <section className={panel}>
-        <h2 className="text-sm font-semibold">Accent color</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          {colors.map(color => (
-            <button key={color} type="button" data-theme-color={color} aria-pressed={(settings.themeColor || 'indigo') === color}
-              onClick={() => update({ themeColor: color })}
-              className="p-2 flex gap-2 items-center text-xs cursor-pointer rounded-lg border border-border aria-pressed:border-brand aria-pressed:bg-brand-soft">
-              <span className="size-4 rounded-full bg-brand" />{accents[color]}
-            </button>
-          ))}
+        <div className={row}>
+          <h2 className="text-sm font-semibold">Tab themes</h2>
+          <Segmented aria-label="Tab color mode" value={tabColorMode} onChange={mode => update({ tabColorMode: mode })}
+            options={[{ value: 'individual', label: 'Per tab' }, { value: 'shared', label: 'One color' }]} />
         </div>
-        <div className={`${row} pt-4 border-t border-border`}>
-          <h3 className="font-medium">Tool colors</h3>
-          <button type="button" onClick={() => update({ tabColors: undefined })} className="cursor-pointer text-brand text-xs">Reset tool colors</button>
+        <div className="space-y-2">
+          <h3 className="text-sm font-medium">Workspace color</h3>
+          <div role="group" aria-label="Workspace color" className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {colors.map(color => (
+              <button key={color} type="button" data-theme-color={color} aria-pressed={themeColor === color}
+                onClick={() => update({ themeColor: color })}
+                className="p-2 flex gap-2 items-center text-xs cursor-pointer rounded-lg border border-border hover:bg-brand-soft aria-pressed:border-brand aria-pressed:bg-brand-soft focus-visible:outline-2">
+                <span className="grid place-items-center size-4 rounded-full bg-brand text-primary-foreground">
+                  {themeColor === color && <Check className="size-3" strokeWidth={3} />}
+                </span>
+                {THEME_COLORS[color]}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {tabColorMode === 'individual'
+              ? 'Settings and tabs set to Workspace use this color.'
+              : 'All tabs use this color. Switch back to Per tab to restore your individual choices.'}
+          </p>
         </div>
-        {WORKSPACE_SKILLS.map(({ id, label, Icon }) => (
-          <label key={id} className={row}>
-            <span className="flex items-center gap-2"><Icon data-theme-color={settings.tabColors?.[id]} className="size-4 text-brand" />{label}</span>
-            <select className={select} value={settings.tabColors?.[id] || ''} onChange={e => update({ tabColors: { ...settings.tabColors, [id]: e.target.value || undefined } })}>
-              <option value="">Default</option>{colors.map(color => <option key={color} value={color}>{accents[color]}</option>)}
-            </select>
-          </label>
-        ))}
+        {tabColorMode === 'individual' && (
+          <div className="space-y-2 pt-3 border-t border-border">
+            <div className={row}>
+              <h3 className="font-medium">Tab colors</h3>
+              <button type="button" onClick={() => update({ tabColors: DEFAULT_TAB_COLORS })}
+                className="inline-flex gap-1.5 items-center rounded-md py-1 px-1.5 cursor-pointer text-brand text-xs hover:bg-brand-soft">
+                <RotateCcw className="size-3.5" />Reset tab colors
+              </button>
+            </div>
+            {WORKSPACE_SKILLS.map(({ id, label, Icon }) => (
+              <label key={id} className={row} data-theme-color={tabColors[id] ?? themeColor}>
+                <span className="flex items-center gap-2">
+                  <span className="grid place-items-center size-8 rounded-lg bg-brand-soft text-brand"><Icon className="size-4" /></span>
+                  {label}
+                </span>
+                <select className={`${select} min-w-28 focus-visible:outline-brand`} aria-label={`${label} color`}
+                  value={tabColors[id] ?? ''} onChange={e => {
+                    const value = e.target.value;
+                    update({ tabColors: { ...tabColors, [id]: isThemeColor(value) ? value : undefined } });
+                  }}>
+                  <option value="">Workspace</option>
+                  {colors.map(color => <option key={color} value={color}>{THEME_COLORS[color]}</option>)}
+                </select>
+              </label>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

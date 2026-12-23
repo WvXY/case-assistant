@@ -66,7 +66,7 @@ export function SavedDocsPanel({
                 <button
                   type="button"
                   onClick={() => handleInsertDocCitationIntoDraft(doc)}
-                  className="rounded-lg h-7 px-2 text-[12px] font-medium bg-brand-soft text-brand border border-border hover:bg-brand hover:text-white cursor-pointer"
+                  className="rounded-lg h-7 px-2 text-[12px] font-medium bg-brand-soft text-brand border border-border hover:bg-brand hover:text-primary-foreground cursor-pointer"
                 >
                   Add to draft
                 </button>

@@ -1,15 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { usePersistentState } from './usePersistentState';
 import type { UserSettings } from '@/src/types';
 import type { ActiveModuleType } from '@/src/lib/workspaceNavigation';
 import { getFavicon } from '@/src/lib/favicon';
+import { resolveTabThemes } from '@/src/lib/tabThemes';
 
 export function useAppearance(settings: UserSettings, active: ActiveModuleType) {
   const [choice, setChoice] = usePersistentState<string>('tsr_theme', '');
   const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
   const isDarkMode = choice ? choice === 'dark' : systemDark;
   const setIsDarkMode = useCallback((dark: boolean) => setChoice(dark ? 'dark' : 'light'), [setChoice]);
-  const accent = active === 'settings' ? settings.themeColor : settings.tabColors?.[active] || settings.themeColor;
+  const { tabColors, tabColorMode, themeColor } = settings;
+  const tabThemes = useMemo(() => resolveTabThemes({ tabColors, tabColorMode, themeColor }), [tabColors, tabColorMode, themeColor]);
+  const accent = active === 'settings' ? themeColor : tabThemes[active];
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -18,7 +21,7 @@ export function useAppearance(settings: UserSettings, active: ActiveModuleType) 
     return () => media.removeEventListener('change', change);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', isDarkMode);
     root.dataset.themeColor = accent || 'indigo';
@@ -36,5 +39,5 @@ export function useAppearance(settings: UserSettings, active: ActiveModuleType) 
     return () => { icon.href = original; };
   }, [settings.websiteFavicon]);
 
-  return { isDarkMode, setIsDarkMode };
+  return { isDarkMode, setIsDarkMode, tabThemes };
 }

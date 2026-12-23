@@ -460,7 +460,7 @@ export const RichChatInput = forwardRef<RichChatInputRef, RichChatInputProps>(({
               type="button"
               onClick={handleApplyLink}
               disabled={!linkUrl.trim()}
-              className="rounded-lg h-7 px-3 text-[12px] font-semibold border border-border bg-brand text-white hover:bg-brand-hover flex items-center gap-1 cursor-pointer disabled:opacity-40 shadow-xs"
+              className="rounded-lg h-7 px-3 text-[12px] font-semibold border border-border bg-brand text-primary-foreground hover:bg-brand-hover flex items-center gap-1 cursor-pointer disabled:opacity-40 shadow-xs"
             >
               <Check className="w-3 h-3" />
               <span>Apply Link</span>

@@ -85,7 +85,7 @@
     --app-zinc-850: #1f1f23;
     --app-zinc-800: #27272a;
     --app-zinc-700: #3f3f46;
-    --background: oklch(0.985 0.002 264);
+    --background: oklch(0.976 calc(var(--bc) * 0.065) var(--bh));
     --foreground: oklch(0.21 0.01 264);
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.21 0.01 264);
@@ -93,19 +93,15 @@
     --popover-foreground: oklch(0.21 0.01 264);
     --primary: oklch(0.21 0.01 264);
     --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.965 0.003 264);
+    --secondary: oklch(0.962 calc(var(--bc) * 0.07) var(--bh));
     --secondary-foreground: oklch(0.21 0.01 264);
-    --muted: oklch(0.968 0.003 264);
-    --muted-foreground: oklch(0.52 0.012 264);
-    --accent: oklch(0.96 0.006 264);
+    --muted: oklch(0.966 calc(var(--bc) * 0.05) var(--bh));
+    --muted-foreground: oklch(0.49 0.012 264);
+    --accent: oklch(0.95 calc(var(--bc) * 0.10) var(--bh));
     --accent-foreground: oklch(0.21 0.01 264);
     --destructive: oklch(0.59 0.21 20);
-    --border: oklch(0.915 0.004 264);
-    --input: oklch(0.9 0.005 264);
-    --ring: oklch(0.6 var(--bc) var(--bh));
-    --brand: oklch(0.54 var(--bc) var(--bh));
-    --brand-hover: oklch(0.49 var(--bc) var(--bh));
-    --brand-soft: oklch(0.955 calc(var(--bc) * 0.14) var(--bh));
+    --border: oklch(0.905 calc(var(--bc) * 0.08) var(--bh));
+    --input: oklch(0.89 calc(var(--bc) * 0.09) var(--bh));
     --highlight: oklch(0.94 calc(var(--bc) * 0.2) var(--bh));
     --highlight-hover: oklch(0.91 calc(var(--bc) * 0.28) var(--bh));
     --danger: oklch(0.6 0.21 20);
@@ -132,13 +128,13 @@
 }
 
 .dark {
-    /* Neutral graphite palette with an indigo accent */
+    /* Keep editing surfaces neutral against the current tab's tinted canvas. */
     --app-zinc-950: oklch(0.165 0.005 264);
     --app-zinc-900: oklch(0.2 0.006 264);
     --app-zinc-850: oklch(0.225 0.007 264);
     --app-zinc-800: oklch(0.25 0.008 264);
     --app-zinc-700: oklch(0.3 0.009 264);
-    --background: oklch(0.165 0.005 264);
+    --background: oklch(0.17 calc(var(--bc) * 0.11) var(--bh));
     --foreground: oklch(0.96 0.003 264);
     --card: oklch(0.2 0.006 264);
     --card-foreground: oklch(0.96 0.003 264);
@@ -146,19 +142,15 @@
     --popover-foreground: oklch(0.96 0.003 264);
     --primary: oklch(0.96 0.003 264);
     --primary-foreground: oklch(0.2 0.006 264);
-    --secondary: oklch(0.25 0.008 264);
+    --secondary: oklch(0.25 calc(var(--bc) * 0.10) var(--bh));
     --secondary-foreground: oklch(0.96 0.003 264);
-    --muted: oklch(0.235 0.007 264);
-    --muted-foreground: oklch(0.7 0.01 264);
-    --accent: oklch(0.27 0.01 264);
+    --muted: oklch(0.235 calc(var(--bc) * 0.085) var(--bh));
+    --muted-foreground: oklch(0.72 0.01 264);
+    --accent: oklch(0.28 calc(var(--bc) * 0.14) var(--bh));
     --accent-foreground: oklch(0.96 0.003 264);
     --destructive: oklch(0.68 0.19 22);
     --border: oklch(1 0 0 / 0.09);
     --input: oklch(1 0 0 / 0.12);
-    --ring: oklch(0.68 var(--bc) var(--bh));
-    --brand: oklch(0.62 var(--bc) var(--bh));
-    --brand-hover: oklch(0.67 var(--bc) var(--bh));
-    --brand-soft: oklch(0.62 var(--bc) var(--bh) / 0.16);
     --highlight: oklch(0.62 var(--bc) var(--bh) / 0.2);
     --highlight-hover: oklch(0.62 var(--bc) var(--bh) / 0.28);
     --danger: oklch(0.66 0.2 20);
@@ -218,23 +210,29 @@ html[data-ui-style="mondrian"] {
 html[data-ui-style="mondrian"] aside { border-right: 3px solid var(--foreground); }
 html[data-ui-style="mondrian"] main { border-top: 4px solid; border-image: linear-gradient(90deg,#de3831 27%,#18468e 27% 82%,#f4c724 82%) 1; }
 
-/* Accent color picker (Settings → Appearance) */
-[data-theme-color="indigo"] { --bh: 272; --bc: 0.19; }
-[data-theme-color="blue"] { --bh: 255; --bc: 0.2; }
-[data-theme-color="emerald"] { --bh: 160; --bc: 0.15; }
-[data-theme-color="amber"] { --bh: 60; --bc: 0.17; }
-[data-theme-color="rose"] { --bh: 12; --bc: 0.21; }
+/* Each tab uses the same palette in the workspace, navigation and settings preview. */
+[data-theme-color="indigo"] { --bh: 273; --bc: 0.20; }
+[data-theme-color="blue"] { --bh: 251; --bc: 0.17; }
+[data-theme-color="cyan"] { --bh: 206; --bc: 0.12; }
+[data-theme-color="emerald"] { --bh: 155; --bc: 0.14; }
+[data-theme-color="amber"] { --bh: 68; --bc: 0.15; }
+[data-theme-color="rose"] { --bh: 16; --bc: 0.19; }
+[data-theme-color="violet"] { --bh: 299; --bc: 0.20; }
+[data-theme-color="fuchsia"] { --bh: 337; --bc: 0.19; }
 [data-theme-color="zinc"] { --bh: 264; --bc: 0.015; }
-/* Recompute derived custom properties at the element that overrides the hue. */
-[data-theme-color]:not(html) {
-  --brand: oklch(0.54 var(--bc) var(--bh));
-  --brand-soft: oklch(0.955 calc(var(--bc) * 0.14) var(--bh));
+
+/* Custom properties resolve where declared, so recompute accents for nested previews. */
+:root, [data-theme-color] {
+  --brand: oklch(0.49 var(--bc) var(--bh));
+  --brand-hover: oklch(0.44 var(--bc) var(--bh));
+  --brand-soft: oklch(0.95 calc(var(--bc) * 0.17) var(--bh));
+  --ring: var(--brand);
 }
-.dark [data-theme-color] {
-  --brand: oklch(0.72 var(--bc) var(--bh));
-  --brand-soft: oklch(0.62 var(--bc) var(--bh) / 0.16);
+:root.dark, .dark [data-theme-color] {
+  --brand: oklch(0.77 calc(var(--bc) * 0.78) var(--bh));
+  --brand-hover: oklch(0.82 calc(var(--bc) * 0.68) var(--bh));
+  --brand-soft: oklch(0.305 calc(var(--bc) * 0.28) var(--bh));
 }
-.dark[data-theme-color="zinc"] { --brand: oklch(0.72 0.01 264); }
 
 @layer utilities {
   .no-scrollbar { scrollbar-width: none; }
@@ -270,7 +268,7 @@ html[data-ui-style="mondrian"] main { border-top: 4px solid; border-image: linea
   .mondrian-btn-yellow:hover { background-color: var(--highlight-hover); }
   .mondrian-btn-red { background-color: var(--danger); color: #fff; }
   .mondrian-btn-red:hover { background-color: var(--danger-hover); }
-  .mondrian-btn-blue { background-color: var(--brand); color: #fff; }
+  .mondrian-btn-blue { background-color: var(--brand); color: var(--primary-foreground); }
   .mondrian-btn-blue:hover { background-color: var(--brand-hover); }
 
   /* Mondrian Generating & Analyzing Animations */

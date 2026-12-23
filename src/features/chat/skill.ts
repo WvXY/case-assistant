@@ -4,6 +4,7 @@ export const chatSupportSkill = {
   id: 'chatSupport',
   label: 'Chat Support',
   Icon: MessageSquare,
+  defaultColor: 'cyan',
   group: 'Write',
   key: 4,
   keywords: 'live conversation sessions',
