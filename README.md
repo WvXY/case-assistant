@@ -82,4 +82,4 @@ There is no built-in login or database. The browser stores settings, the user's 
 
 ## Documentation
 
-[Showcase and screenshots](docs/showcase.md) · [Using the modules](docs/modules.md) · [Settings](docs/settings.md) · [Deployment](docs/deployment.md) · [Development](docs/development.md) · [MIT license](LICENSE)
+[Docs home](docs/README.md) · [Showcase and screenshots](docs/showcase.md) · [Using the modules](docs/modules.md) · [Settings](docs/settings.md) · [Deployment](docs/deployment.md) · [Development](docs/development.md) · [MIT license](LICENSE)
