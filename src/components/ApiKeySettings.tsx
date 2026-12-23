@@ -26,7 +26,10 @@ export function ApiKeySettings({ compact = false }: { compact?: boolean }) {
       toast.error('That API key did not work', { description: result.error });
       return;
     }
-    setApiKey(key);
+    if (!setApiKey(key)) {
+      toast.error('Could not save the API key. Check your browser storage.');
+      return;
+    }
     setDraft('');
     setShowKey(false);
     toast.success('Gemini API key saved in this browser');
@@ -41,7 +44,10 @@ export function ApiKeySettings({ compact = false }: { compact?: boolean }) {
   };
 
   const handleRemove = () => {
-    setApiKey('');
+    if (!setApiKey('')) {
+      toast.error('Could not remove the API key. Check your browser storage.');
+      return;
+    }
     toast.info('API key removed from this browser');
   };
 

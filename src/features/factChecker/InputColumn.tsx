@@ -112,7 +112,7 @@ export function InputColumn({
         ) : leftViewMode === 'editor' || !result ? (
           <Textarea
             value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
+            onChange={(e) => { setInputText(e.target.value); setResult(null); }}
             aria-label="Draft to check"
             placeholder="Paste the draft you want to check"
             className="flex-1 resize-none p-3 md:text-sm leading-relaxed"

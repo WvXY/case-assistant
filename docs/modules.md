@@ -1,8 +1,6 @@
 # Using the modules
 
-Case Assistant has six modules in the sidebar, grouped as **Write** (Quick Reply, Draft Rewriter, Chat Support) and **Review and close** (Fact Checker, Closing Case, Escalation). Each one keeps its input between visits, so you can switch modules without losing work.
-
-All modules write plain text with no Markdown, so the result pastes cleanly into any ticketing system.
+Use the sidebar or phone tabs to switch between eight tools. Press **Ctrl/⌘ + K** to find tools and actions by name or keyword. Use the arrow keys to move, Enter to choose, or Escape to dismiss. The sidebar collapses automatically on narrower desktops until you explicitly expand or collapse it.
 
 ## Languages
 
@@ -18,6 +16,12 @@ Replies can be written in five languages, each with its own business etiquette a
 
 Most modules default to **Auto**, which replies in the customer's language. Internal notes are always written in English. Your sign-off name for each language comes from **Settings → Signatures**.
 
+## Understand Case
+
+Paste the case history, or pull specific notes from another tool. Optionally enter a focus question and analyze. Select findings in **Cause & effect** or **Topology** to inspect the quoted evidence. **Timeline** shows dated events in your configured timezone. **Next steps** lists open questions and suggested actions. Copy the brief or send it to Quick Reply. Review the evidence before treating a conclusion as confirmed.
+
+**View sample** opens a precomputed example without calling Gemini or changing your saved case. Choose **Back to my notes** to return.
+
 ## Quick Reply
 
 Turns rough notes into a reply.
@@ -27,9 +31,9 @@ Turns rough notes into a reply.
 3. Optionally, open **Tone** and adjust **Directness** and **Empathy**.
 4. Press **Generate** (⌘/Ctrl + Enter).
 
-You get three versions, written side by side: **Direct**, **Balanced**, and **Empathetic**. The sliders set the Balanced version; the other two are pushed further in each direction. You also get an internal note (work done and next step) for your case tracker, which isn't sent to the customer.
+You get three lengths: **Concise**, **Default**, and **Extended**. They use the same tone settings and stream independently. Compare them or retry a single version without replacing the others. You also get an internal note (work done and next step) for your case tracker, which isn't sent to the customer.
 
-Your last three results are kept under **Recent replies**.
+Your last three results are kept under **History**.
 
 ### Draft check
 
@@ -57,6 +61,10 @@ Improves a draft you've already written.
 **Customer's view** reviews the draft before you send it: directness and sympathy scores, whether it's easy to follow, and what a chosen reader (a tech lead, an engineering executive, a security reviewer, or a business client) would want added or cut. You can add those requests to your instructions in one click.
 
 The quick directives list can be edited in **Settings → Customize**.
+
+Select checks individually or start with the Quick, Standard, or Detailed pack. Options include commitments, technical steps, brevity, and global readability. You can also select web fact checking or open the full Fact Checker. Checks run independently, so a failed check can be retried without losing other results. Each AI check uses a separate request.
+
+Use the skill library to define your own review instructions. Optional rewrite guidance applies whenever that skill is selected, even before running its check. Review suggested edits before applying them.
 
 ## Chat Support
 
@@ -88,16 +96,16 @@ Writes the closing email for a case.
 
 1. Paste the case history: the customer's messages, your investigation, and what was done.
 2. Choose the closing reason: **Resolved**, or **No response** (closed because the customer stopped replying). For no response, you can give the last contact date, or leave it blank to find it in the notes.
-3. Optionally, add instructions, or click a suggestion such as **Thank customer** or **15-day reopen**.
+3. Adjust **Tone and guardrails** or add closing instructions. Supply any applicable reopening policy explicitly; no deadline is assumed.
 4. Generate.
 
-The email is written in the customer's language, which is detected from the notes. You can switch to another language afterward without generating again. You also get a case summary (service, status, work done, documentation) and an English internal closing note for your case tracker.
+The email is written in the customer's language, which is detected from the notes. Choose another email language to generate it on demand. Returning to a generated language restores your edits without another request. The last finished customer email is available to the Fact Checker within this browser tab. You also get a case summary (service, status, work done, documentation) and an English internal closing note for your case tracker.
 
 ## Escalation
 
 Fills an escalation template from messy notes.
 
-1. Choose a template. Three come built in: **Technical Consult**, **Bug Report**, and **Incident Escalation**.
+1. Choose a template. Built-ins: **Technical Consult**, **Bug Report**, **Incident Escalation**, **Chat Handover**, and **Urgent Consult**.
 2. Paste your notes, logs, and links in any order.
 3. Fill the template.
 
@@ -115,6 +123,16 @@ You can edit, duplicate, or delete any template, including the built-in ones. To
 
 An edited built-in template shows **(edited)** and gets a **Reset** button. **Settings → Customize → Restore default templates** brings back built-in templates you deleted.
 
+## Email Templates
+
+Search or filter starters by language and stage. Fill fields in the preview, copy the message, or send it to Quick Reply or Draft Rewriter. You can create or edit templates using placeholders such as `{{Customer}}` and `{{Issue}}`. `{{Signature}}`, `{{Team}}`, and `{{Agent}}` use your settings. Use **Restore starters** to undo changes to built-ins while keeping your own templates.
+
+Optimization sends the selected templates and any feedback to Gemini, not the values typed into the preview. Review suggestions for one template or a batch of up to eight and choose which changes to apply.
+
+## Time converter
+
+Use **Manual** for offline conversion. A region such as `America/New_York` adjusts for daylight saving time, while an offset such as `UTC+05:30` is fixed. The converter flags skipped or ambiguous times. In **Notes**, paste text with dated timestamps and explicit zones. Only choosing **Convert notes** sends the text to Gemini for timestamp extraction. Review the annotated preview before copying it.
+
 ## Moving text between modules
 
 Results can be sent on to another module instead of copied and pasted. For example, send a Fact Checker result to Quick Reply or Draft Rewriter, or import a Quick Reply draft into the Fact Checker.
@@ -123,7 +141,10 @@ Results can be sent on to another module instead of copied and pasted. For examp
 
 | Shortcut | Action |
 | --- | --- |
-| ⌘/Ctrl + Enter | Generate |
+| ⌘/Ctrl + K | Search tools and actions (outside rich-text editors) |
+| ⌘/Ctrl + B | Toggle the desktop sidebar (outside rich-text editors) |
+| Alt + 1–8 | Understand Case, Quick Reply, Draft Rewriter, Chat Support, Closing Case, Escalation, Email Templates, Fact Checker |
+| ⌘/Ctrl + Enter | Generate a reply in Quick Reply or Chat Support |
 | ⌘/Ctrl + N | New draft or chat |
 | ⌘/Ctrl + , | Open settings |
 | ⌘/Ctrl + / | Show shortcuts |

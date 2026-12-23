@@ -19,17 +19,13 @@ Impacted Service: <Service or product impacted by this issue, as named in the ca
 
 Issue Solved?: <Was the customer's issue solved yes/no? (e.g. Yes / No - Closed due to customer inactivity)>
 
-Work Performed: <Work engineer have performed so far, bulleted, concise technical summary (required)>
+Work Performed: <Work performed so far, bulleted, concise technical summary (required)>
 
-Next Steps: <Steps needs to be taken if customer responds back (e.g. Reopen case within 15 days, verify latest logs)>
+Next Steps: <Next actions if the customer responds, based on the case history>
 
 Documentation: <Documentation, official guides, or Playbook followed or updated by the engineer, with URLs if applicable>
 
-Bug Status: <Status of the bug, e.g. Not a product bug / Known issue / N/A>
-
-Support Effort Score (5 for effortless): <How easy was it for you to resolve the customer's issue? (e.g. 4/5 or 5/5)>
-
-Support Effort Comments: <What made this case effortless or effortful>`;
+Bug Status: <Status of the bug, e.g. Not a product bug / Known issue / N/A>`;
 
 const MAX_TEMPLATE_LENGTH = 4000;
 

@@ -8,11 +8,16 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 
-/** Default name of the support organization used in greetings and signatures. */
-export const DEFAULT_TEAM_NAME = (process.env.SUPPORT_TEAM_NAME || process.env.VITE_SUPPORT_TEAM_NAME)?.trim() || 'Customer Support';
+/** The Vite settings belong to the developer's workspace, not a production deployment. */
+export function brandingDefaults(env: NodeJS.ProcessEnv) {
+  const local = env.NODE_ENV !== 'production';
+  return {
+    team: env.SUPPORT_TEAM_NAME?.trim() || (local && env.VITE_SUPPORT_TEAM_NAME?.trim()) || 'Customer Support',
+    timezone: env.SUPPORT_ESCALATION_TIMEZONE?.trim() || (local && env.VITE_SUPPORT_ESCALATION_TIMEZONE?.trim()) || 'UTC',
+  };
+}
 
-/** Default timezone that timestamps are converted to when filling escalation templates (e.g. "UTC", "PDT", "JST"). */
-export const ESCALATION_TIMEZONE = (process.env.SUPPORT_ESCALATION_TIMEZONE || process.env.VITE_SUPPORT_ESCALATION_TIMEZONE)?.trim() || 'UTC';
+export const { team: DEFAULT_TEAM_NAME, timezone: ESCALATION_TIMEZONE } = brandingDefaults(process.env);
 
 /** Request header carrying the team name from Settings (base64 UTF-8). */
 export const TEAM_HEADER = "x-support-team";

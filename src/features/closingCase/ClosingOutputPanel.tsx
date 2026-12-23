@@ -23,6 +23,8 @@ interface ClosingOutputPanelProps {
   /** Language tabs, case language first. */
   orderedLanguageTabs: ClosingLanguageCode[];
   onSelectEmailLanguage: (lang: ClosingLanguageCode) => void;
+  emails: Partial<Record<ClosingLanguageCode, string>>;
+  preview: string;
   editableEmail: string;
   setEditableEmail: (value: string) => void;
   editableInternalNote: string;
@@ -45,6 +47,8 @@ export function ClosingOutputPanel({
   activeEmailLang,
   orderedLanguageTabs,
   onSelectEmailLanguage,
+  emails,
+  preview,
   editableEmail,
   setEditableEmail,
   editableInternalNote,
@@ -75,6 +79,8 @@ export function ClosingOutputPanel({
             <div className="flex items-center gap-2">
               {result && (
                 <select
+                  disabled={isGenerating}
+                  title="Generate another language or return to an edited version"
                   value={activeEmailLang}
                   onChange={(e) => onSelectEmailLanguage(e.target.value as ClosingLanguageCode)}
                   aria-label="Email language"
@@ -83,19 +89,19 @@ export function ClosingOutputPanel({
                   {orderedLanguageTabs.map((code, index) => (
                     <option key={code} value={code}>
                       {LANGUAGE_META[code].label}
-                      {index === 0 ? ' (customer)' : ''}
+                      {index === 0 ? ' (customer)' : emails[code] === undefined ? ' — Generate' : ''}
                     </option>
                   ))}
                 </select>
               )}
-              <Button onClick={handleCopyCustomerEmail} disabled={!editableEmail}>
+              <Button onClick={handleCopyCustomerEmail} disabled={isGenerating || !editableEmail}>
                 {copiedEmail ? <Check /> : <Copy />}
                 {copiedEmail ? 'Copied' : 'Copy email'}
               </Button>
             </div>
           )}
           {activeOutputTab === 'internalNote' && (
-            <Button onClick={handleCopyInternalNote} disabled={!editableInternalNote}>
+            <Button onClick={handleCopyInternalNote} disabled={isGenerating || !editableInternalNote}>
               {copiedInternal ? <Check /> : <Copy />}
               {copiedInternal ? 'Copied' : 'Copy note'}
             </Button>
@@ -108,6 +114,7 @@ export function ClosingOutputPanel({
       <div className="rounded-lg flex-1 min-h-0 p-3 bg-card overflow-y-auto">
 
         {isGenerating ? (
+          preview ? <p className="whitespace-pre-wrap text-sm break-words">{preview}</p> :
           <AIAnalyzingIndicator title="Writing the closing email" subtitle="Reading the case history and matching the customer's language." />
         ) : activeOutputTab === 'customerEmail' ? (
           <div className="flex flex-col h-full space-y-2 animate-fade-scale">
@@ -123,6 +130,7 @@ export function ClosingOutputPanel({
                 <DraftReviewNotice review={result.reviews?.[activeEmailLang]} className="rounded-lg" />
 
                 <AiWritingCheck
+                  key={activeEmailLang}
                   text={editableEmail}
                   disabled={isGenerating}
                   model={selectedModel}
@@ -190,7 +198,7 @@ export function ClosingOutputPanel({
                     </div>
                     <div className="rounded-xl p-2 bg-card border border-border space-y-0.5">
                       <span className="text-[12px] font-medium text-muted-foreground">Status</span>
-                      <p className="font-medium text-emerald-600 dark:text-emerald-400">{result.issueSolved || 'Resolved'}</p>
+                      <p className="font-medium text-emerald-600 dark:text-emerald-400">{result.issueSolved || 'Unknown'}</p>
                     </div>
                   </div>
                 </div>

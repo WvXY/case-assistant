@@ -1,3 +1,4 @@
+import { ToneStanceControl } from '@/src/components/ToneStanceControl';
 import { MinimizeButton } from '@/src/components/PanelPair';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
@@ -9,6 +10,10 @@ import { INSTRUCTION_CHIPS } from './data';
 
 interface CaseInputPanelProps {
   width: string;
+  tone: {
+    directness: number; empathy: number; liability: number;
+    setDirectness: (value: number) => void; setEmpathy: (value: number) => void; setLiability: (value: number) => void;
+  };
   caseNotes: string;
   setCaseNotes: (value: string) => void;
   closingInstructions: string;
@@ -25,6 +30,7 @@ interface CaseInputPanelProps {
 /** Left panel: case notes, ghost-close date, closing instructions and Generate. */
 export function CaseInputPanel({
   width,
+  tone,
   caseNotes,
   setCaseNotes,
   closingInstructions,
@@ -58,7 +64,15 @@ export function CaseInputPanel({
         />
       </div>
 
-      <div className="px-3 pb-3 shrink-0 space-y-3">
+      <div className="px-3 pb-3 max-h-[48%] overflow-y-auto space-y-3">
+        <details className="text-sm">
+          <summary className="cursor-pointer font-medium">Tone and guardrails</summary>
+          <div className="space-y-3 pt-3">
+            <ToneStanceControl title="Directness" value={tone.directness} onChange={tone.setDirectness} />
+            <ToneStanceControl title="Warmth" type="sympathy" value={tone.empathy} onChange={tone.setEmpathy} />
+            <ToneStanceControl title="Responsibility" type="liability" value={tone.liability} onChange={tone.setLiability} />
+          </div>
+        </details>
         {closingType === 'GHOST' && (
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">Date of your last message</span>

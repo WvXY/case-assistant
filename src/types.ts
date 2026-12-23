@@ -1,3 +1,5 @@
+import type { ToolId } from './lib/workspaceNavigation';
+
 export type PriorityLevel = 'P1' | 'P2-P4';
 export type EmailType = 'INITIAL' | 'UPDATE' | 'CLOSE';
 export type LanguageType = 'AUTO' | 'TC' | 'SC' | 'JP' | 'EN' | 'KR';
@@ -93,6 +95,8 @@ export interface PresetItem {
   text: string;
 }
 
+export type ThemeColor = 'zinc' | 'blue' | 'indigo' | 'emerald' | 'amber' | 'rose';
+
 export interface UserSettings {
   products?: Product[];
   /** Team / brand name in signatures and prompts. Empty = built-in default. */
@@ -120,6 +124,12 @@ export interface UserSettings {
   defaultConfidence?: number;
   defaultCustomInstructions?: string;
   layoutMode?: 'compact' | 'comfortable';
-  themeColor?: 'zinc' | 'blue' | 'indigo' | 'emerald' | 'amber' | 'rose';
+  themeColor?: ThemeColor;
+  tabColors?: Partial<Record<ToolId, ThemeColor>>;
+  uiStyle?: 'modern' | 'minimalism' | 'glass' | 'neumorphism' | 'mondrian';
+  uiFont?: 'geist' | 'system' | 'serif';
+  monoFont?: 'system' | 'courier';
+  fontScale?: 'compact' | 'default' | 'comfortable';
+  websiteFavicon?: string;
 }
 

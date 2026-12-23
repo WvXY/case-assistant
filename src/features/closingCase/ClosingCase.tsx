@@ -4,12 +4,12 @@ import { ResizeHandle } from '@/src/components/ResizeHandle';
 import { toast } from 'sonner';
 import { detectInboundCaseLanguage } from '@/shared/caseLanguage';
 import { teamNameOf } from '@/src/lib/customization';
-import { generateClosingCaseApi, type ClosingCaseResult, type ClosingLanguageCode, type ClosingLanguageOption, type ClosingType } from '@/src/lib/gemini';
+import { generateClosingCaseApi, streamClosingEmail, type ClosingCaseParams, type ClosingCaseResult, type ClosingLanguageCode, type ClosingLanguageOption, type ClosingType } from '@/src/lib/gemini';
 import { usePersistentState } from '@/src/hooks/usePersistentState';
 import { useCopyFeedback } from '@/src/hooks/useCopyFeedback';
 import { percentWithin, useDragResize } from '@/src/hooks/useDragResize';
 import type { LanguageType, UserSettings } from '@/src/types';
-import { CLOSING_LANGUAGES, SAMPLE_GHOST_CASE_NOTES, SAMPLE_JP_MIXED_CASE_NOTES, SAMPLE_NORMAL_CASE_NOTES, emailForLanguage, type SampleKind } from './data';
+import { CLOSING_LANGUAGES, SAMPLE_GHOST_CASE_NOTES, SAMPLE_JP_MIXED_CASE_NOTES, SAMPLE_NORMAL_CASE_NOTES, type SampleKind } from './data';
 import { LanguageControl } from './LanguageControl';
 import { ClosingHeader } from './ClosingHeader';
 import { CaseInputPanel } from './CaseInputPanel';
@@ -36,12 +36,21 @@ export function ClosingCase({
   const [customerLanguage, setCustomerLanguage] = useState<ClosingLanguageOption>('AUTO');
   const [lastContactDate, setLastContactDate] = useState('');
 
+  const [directness, setDirectness] = usePersistentState('case_assistant_closing_directness', 50);
+  const [empathy, setEmpathy] = usePersistentState('case_assistant_closing_empathy', 50);
+  const [liability, setLiability] = usePersistentState('case_assistant_closing_liability', 50);
+
   // Output
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<ClosingCaseResult | null>(null);
   const [activeOutputTab, setActiveOutputTab] = useState<ClosingOutputTab>('customerEmail');
   const [activeEmailLang, setActiveEmailLang] = useState<ClosingLanguageCode>('EN');
-  const [editableEmail, setEditableEmail] = useState('');
+  const [emails, setEmails] = useState<Partial<Record<ClosingLanguageCode, string>>>({});
+  const [preview, setPreview] = useState('');
+  const editableEmail = emails[activeEmailLang] ?? '';
+  const setEditableEmail = (text: string) => setEmails(prev => ({ ...prev, [activeEmailLang]: text }));
+  const request = useRef<ClosingCaseParams | null>(null);
+  const run = useRef(0);
   const [editableInternalNote, setEditableInternalNote] = useState('');
   const emailCopy = useCopyFeedback();
   const noteCopy = useCopyFeedback();
@@ -67,39 +76,49 @@ export function ClosingCase({
     if (!result) setActiveEmailLang(effectiveCaseLanguage);
   }, [effectiveCaseLanguage, result]);
 
-  // Show the email for the active language whenever the result or language changes
+  // Only a finished customer email can be imported into Fact Checker, never the note or instructions.
   useEffect(() => {
-    if (result) {
-      setEditableEmail(emailForLanguage(result, activeEmailLang));
-      setEditableInternalNote(result.internalClosingNote);
-    }
-  }, [result, activeEmailLang]);
+    if (isGenerating || !result) return;
+    try { sessionStorage.setItem('case_assistant_closing_email', editableEmail); } catch { /* storage disabled */ }
+  }, [isGenerating, result, editableEmail]);
 
-  // Case language first; KR only when it is the case language or was generated
-  const orderedLanguageTabs = useMemo<ClosingLanguageCode[]>(() => {
-    const others = CLOSING_LANGUAGES.filter(
-      (l) => l !== effectiveCaseLanguage && (l !== 'KR' || Boolean(result?.closingEmailKR?.trim()))
-    );
-    return [effectiveCaseLanguage, ...others];
-  }, [effectiveCaseLanguage, result]);
+  const originalLanguage = result?.detectedLanguage || effectiveCaseLanguage;
+  const orderedLanguageTabs = [originalLanguage, ...CLOSING_LANGUAGES.filter(code => code !== originalLanguage)];
+
+  // Additional languages use the same case snapshot. Keep edits to each version and to the note.
+  const selectVersion = async (language: ClosingLanguageCode) => {
+    if (isGenerating || !request.current) return;
+    if (emails[language] !== undefined) {
+      setActiveEmailLang(language);
+      return;
+    }
+    const id = ++run.current;
+    setIsGenerating(true);
+    setPreview('');
+    try {
+      const text = await streamClosingEmail({ ...request.current, customerLanguage: language }, chunk => {
+        if (run.current === id) setPreview(chunk);
+      }, review => {
+        if (run.current === id) setResult(prev => prev && { ...prev, reviews: { ...prev.reviews, [language]: review } });
+      });
+      if (run.current !== id) return;
+      setEmails(prev => ({ ...prev, [language]: text }));
+      setActiveEmailLang(language);
+    } catch (error) {
+      if (run.current === id) toast.error(error instanceof Error ? error.message : 'Could not generate this language.');
+    } finally {
+      if (run.current === id) setIsGenerating(false);
+    }
+  };
 
   // Signature name for the active email language
   const resolvedAgentName = useMemo(() => {
     const names = userSettings?.names;
-    const target = activeEmailLang as LanguageType;
+    const target = effectiveCaseLanguage as LanguageType;
     if (names?.[target]?.trim()) return names[target]!.trim();
     if (names?.EN?.trim()) return names.EN.trim();
     return teamNameOf(userSettings);
-  }, [userSettings, activeEmailLang]);
-
-  const handleSelectLanguage = (option: ClosingLanguageOption) => {
-    setCustomerLanguage(option);
-    if (option === 'AUTO') {
-      setActiveEmailLang(autoDetectedLang);
-    } else {
-      setActiveEmailLang(option);
-    }
-  };
+  }, [userSettings, effectiveCaseLanguage]);
 
   const handleAddInstruction = (text: string) => {
     setClosingInstructions((prev) => {
@@ -118,36 +137,51 @@ export function ClosingCase({
       return;
     }
 
+    if (isGenerating) return;
+    const id = ++run.current;
     setIsGenerating(true);
-
+    setActiveOutputTab('customerEmail');
+    setPreview('');
     try {
-      const res = await generateClosingCaseApi({
+      const params: ClosingCaseParams = {
         caseNotes,
         closingType,
         customerLanguage,
-        agentName: resolvedAgentName,
+        agentName: userSettings?.names?.EN || '',
+        directness, empathy, liability,
         userNamesByLanguage: userSettings?.names,
         lastContactDate: closingType === 'GHOST' && lastContactDate.trim() ? lastContactDate.trim() : undefined,
         instructions: closingInstructions.trim() || undefined,
         model: selectedModel,
-      });
-
-      const finalCaseLang: ClosingLanguageCode =
-        customerLanguage !== 'AUTO' ? customerLanguage : res.detectedLanguage || effectiveCaseLanguage;
+      };
+      const res = await generateClosingCaseApi(params);
+      if (id !== run.current) return;
+      request.current = params;
       setResult(res);
-      setActiveEmailLang(finalCaseLang);
-      setEditableEmail(emailForLanguage(res, finalCaseLang));
+      setActiveEmailLang(res.detectedLanguage);
+      setEmails({ [res.detectedLanguage]: res.closingEmail });
       setEditableInternalNote(res.internalClosingNote);
-    } catch (err: any) {
-      console.error('[ClosingCase] Generation failed:', err);
-      toast.error(`Generation failed: ${err?.message || String(err)}`);
+    } catch (error) {
+      if (id === run.current) toast.error(error instanceof Error ? error.message : 'Generation failed.');
     } finally {
-      setIsGenerating(false);
+      if (id === run.current) setIsGenerating(false);
     }
   };
 
-  const handleLoadSample = (kind: SampleKind) => {
+  const clearDrafts = () => {
+    run.current++;
+    request.current = null;
+    setIsGenerating(false);
     setResult(null);
+    setEmails({});
+    setEditableInternalNote('');
+    setActiveOutputTab('customerEmail');
+    try { sessionStorage.removeItem('case_assistant_closing_email'); } catch { /* storage disabled */ }
+  };
+
+  const handleLoadSample = (kind: SampleKind) => {
+    clearDrafts();
+    setLastContactDate('');
     setCustomerLanguage('AUTO');
     if (kind === 'NORMAL_EN') {
       setCaseNotes(SAMPLE_NORMAL_CASE_NOTES);
@@ -172,7 +206,7 @@ export function ClosingCase({
           <LanguageControl
             customerLanguage={customerLanguage}
             autoDetectedLanguage={autoDetectedLang}
-            onSelect={handleSelectLanguage}
+            onSelect={setCustomerLanguage}
           />
         }
       />
@@ -189,7 +223,11 @@ export function ClosingCase({
               <CaseInputPanel
                 width={`${splitWidth}%`}
                 caseNotes={caseNotes}
-                setCaseNotes={setCaseNotes}
+                setCaseNotes={value => {
+                  if (result || isGenerating) clearDrafts();
+                  setCaseNotes(value);
+                }}
+                tone={{ directness, empathy, liability, setDirectness, setEmpathy, setLiability }}
                 closingInstructions={closingInstructions}
                 setClosingInstructions={setClosingInstructions}
                 onAddInstruction={handleAddInstruction}
@@ -214,10 +252,9 @@ export function ClosingCase({
                 setActiveOutputTab={setActiveOutputTab}
                 activeEmailLang={activeEmailLang}
                 orderedLanguageTabs={orderedLanguageTabs}
-                onSelectEmailLanguage={(lang) => {
-                  setActiveEmailLang(lang);
-                  if (result) setEditableEmail(emailForLanguage(result, lang));
-                }}
+                onSelectEmailLanguage={selectVersion}
+                emails={emails}
+                preview={preview}
                 editableEmail={editableEmail}
                 setEditableEmail={setEditableEmail}
                 editableInternalNote={editableInternalNote}

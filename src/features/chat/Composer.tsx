@@ -143,7 +143,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         <span className="text-xs text-muted-foreground shrink-0 mr-1">Reply now with</span>
         {QUICK_STANCES.map((stance) => (
-          <Button key={stance.label} variant="outline" size="sm" onClick={() => onQuickStance(stance.directive)} disabled={isGenerating || !hasContext}>
+          <Button key={stance.label} variant="outline" size="sm" onClick={() => onQuickStance(stance.directive)} disabled={isGenerating || isLoadingChoices || !hasContext}>
             {stance.label}
           </Button>
         ))}
@@ -161,11 +161,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           ]}
         />
         <div className="flex items-center gap-2 ml-auto">
-          <Button variant="outline" size="lg" onClick={handleGenerateChoices} disabled={isLoadingChoices || !hasContext}>
+          <Button variant="outline" size="lg" onClick={handleGenerateChoices} disabled={isGenerating || isLoadingChoices || !hasContext}>
             {isLoadingChoices && <Loader2 className="animate-spin" />}
             Show 3 options
           </Button>
-          <Button size="lg" onClick={onGenerate} disabled={isGenerating || !hasContext} title="Generate (Ctrl+Enter or ⌘+Enter)">
+          <Button size="lg" onClick={onGenerate} disabled={isGenerating || isLoadingChoices || !hasContext} title="Generate (Ctrl+Enter or ⌘+Enter)">
             {isGenerating && <Loader2 className="animate-spin" />}
             {isGenerating ? 'Writing…' : 'Generate reply'}
           </Button>

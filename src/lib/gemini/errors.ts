@@ -12,7 +12,6 @@ export class GeminiError extends Error {
 /** Maps a raw API/network error to a user-facing GeminiError and throws it. */
 export function handleGeminiError(error: any): never {
   const message = error?.message || String(error);
-  console.error('Gemini API Error Detail:', error);
 
   if (isNetworkError(error)) {
     throw new GeminiError(SERVER_UNREACHABLE, 'UNKNOWN');
@@ -30,7 +29,7 @@ export function handleGeminiError(error: any): never {
     message.includes('No Gemini API key') ||
     message.includes('API key not valid')
   ) {
-    throw new GeminiError('Invalid or missing Gemini API key. Add your key in Settings (AI tab).', 'AUTH');
+    throw new GeminiError('Check your Gemini API key and model access in Settings → AI & Defaults.', 'AUTH');
   }
   if (message.includes('503') || message.toLowerCase().includes('overloaded')) {
     throw new GeminiError('The AI model is currently overloaded. Please try again shortly.', 'OVERLOADED');
@@ -41,12 +40,11 @@ export function handleGeminiError(error: any): never {
   );
 }
 
-/** Runs an API call, logging failures and rethrowing them as GeminiError. */
-export async function withGeminiErrors<T>(name: string, fn: () => Promise<T>): Promise<T> {
+/** Runs an API call, rethrowing failures as GeminiError. */
+export async function withGeminiErrors<T>(_name: string, fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();
   } catch (error) {
-    console.error(`[Gemini Proxy] Error in ${name}:`, error);
     handleGeminiError(error);
   }
 }

@@ -5,7 +5,8 @@ import { resetLocalData } from '@/src/lib/localData';
 import { teamNameOf } from '@/src/lib/customization';
 import { CustomizeSettings } from '@/src/components/CustomizeSettings';
 import { useState } from 'react';
-import { AlertTriangle, Check, Laptop, Moon, Sun } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
+import { AppearanceSettings } from './AppearanceSettings';
 import { Button } from '@/src/components/ui/button';
 import { PageHeader } from '@/src/components/PageHeader';
 import { Segmented } from '@/src/components/ui/segmented';
@@ -18,10 +19,10 @@ interface SettingsViewProps {
   userSettings: UserSettings;
   setUserSettings: (settings: UserSettings) => void;
   onSave: (settings: UserSettings) => void;
-  setActiveModule?: (module: 'quickReply' | 'chatSupport' | 'draftRewriter' | 'settings') => void;
-  isDarkMode?: boolean;
-  setIsDarkMode?: (isDark: boolean) => void;
-  initialTab?: SettingsTab;
+  isDarkMode: boolean;
+  setIsDarkMode: (isDark: boolean) => void;
+  activeTab: SettingsTab;
+  setActiveTab: (tab: SettingsTab) => void;
 }
 
 export type SettingsTab = 'signatures' | 'products' | 'customize' | 'appearance' | 'preferences' | 'data';
@@ -30,12 +31,10 @@ export function SettingsView({
   userSettings,
   setUserSettings,
   onSave,
-  setActiveModule,
   isDarkMode,
   setIsDarkMode,
-  initialTab = 'signatures'
+  activeTab, setActiveTab
 }: SettingsViewProps) {
-  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [previewLang, setPreviewLang] = useState<LanguageType>('EN');
 
@@ -46,20 +45,9 @@ export function SettingsView({
 
   const TEAM_NAME = teamNameOf(userSettings);
   const getPreviewSignature = (lang: LanguageType) => {
-    const customName = userSettings.names?.[lang]?.trim() || userSettings.names?.['EN']?.trim() || 'Support Engineer';
-    switch (lang) {
-      case 'JP':
-        return `以上、よろしくお願いいたします。\n${TEAM_NAME}\n担当: ${customName}`;
-      case 'TC':
-        return `祝 順利，\n${TEAM_NAME}\n工程師: ${customName}`;
-      case 'SC':
-        return `祝 顺遂，\n${TEAM_NAME}\n工程师: ${customName}`;
-      case 'KR':
-        return `감사합니다.\n${TEAM_NAME}\n담당 엔지니어: ${customName}`;
-      case 'EN':
-      default:
-        return `Best regards,\n${TEAM_NAME}\n${customName}`;
-    }
+    const signoffs = { EN: 'Best regards,', JP: '以上、よろしくお願い申し上げます。', TC: '祝 順心，', SC: '祝好，', KR: '감사합니다.' };
+    const name = userSettings.names?.[lang]?.trim() || userSettings.names?.EN?.trim();
+    return [signoffs[lang] || signoffs.EN, name?.toLowerCase() !== TEAM_NAME.toLowerCase() && name, TEAM_NAME].filter(Boolean).join('\n');
   };
 
   return (
@@ -74,7 +62,7 @@ export function SettingsView({
         aria-label="Settings section"
         className="self-start mb-3 shrink-0"
         value={activeTab}
-        onChange={(tab) => setActiveTab(tab)}
+        onChange={(tab) => { setShowDeleteConfirm(false); setActiveTab(tab); }}
         options={[
           { value: 'signatures', label: 'Signatures' },
           { value: 'products', label: 'Products' },
@@ -174,154 +162,8 @@ export function SettingsView({
           </div>
         )}
 
-        {/* TAB 2: APPEARANCE & THEME */}
         {activeTab === 'appearance' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-start">
-            {/* Color Palette */}
-            <div className="lg:col-span-7 bg-card border border-border rounded-xl p-3.5 sm:p-4 shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-border pb-2">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-medium">
-                    Accent color
-                  </h3>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {[
-                  { id: 'indigo', name: 'Indigo', bg: 'bg-indigo-500', border: 'border-indigo-500', desc: 'Default accent' },
-                  { id: 'blue', name: 'Ocean', bg: 'bg-blue-500', border: 'border-blue-500', desc: 'Calm blue' },
-                  { id: 'emerald', name: 'Emerald', bg: 'bg-emerald-500', border: 'border-emerald-500', desc: 'Fresh green' },
-                  { id: 'amber', name: 'Amber', bg: 'bg-amber-500', border: 'border-amber-500', desc: 'Warm orange' },
-                  { id: 'rose', name: 'Rose', bg: 'bg-rose-500', border: 'border-rose-500', desc: 'Bold pink-red' },
-                  { id: 'zinc', name: 'Graphite', bg: 'bg-zinc-700', border: 'border-zinc-700', desc: 'Monochrome' },
-                ].map((theme) => {
-                  const isSelected = (userSettings.themeColor || 'indigo') === theme.id;
-                  return (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      onClick={() => setUserSettings({ ...userSettings, themeColor: theme.id as any })}
-                      className={`p-3 rounded-xl border text-left flex flex-col justify-between h-24 transition-all cursor-pointer ${
-                        isSelected
-                          ? 'border-brand bg-brand-soft'
-                          : 'bg-card border-border hover:bg-muted shadow-xs'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className={`rounded-lg w-5 h-5 border border-border ${theme.bg} shadow-xs`} />
-                        {isSelected && <Check className="size-4 text-brand" />}
-                      </div>
-                      <div>
-                        <span className="text-xs font-semibold text-foreground block truncate">
-                          {theme.name}
-                        </span>
-                        <span className="text-[12px] text-muted-foreground ">
-                          {theme.desc}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Layout Mode */}
-              <div className="pt-4 border-t border-border space-y-3">
-                <div className="flex items-center gap-2">
-                  <Label className="text-xs font-semibold text-foreground">
-                    Spacing
-                  </Label>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setUserSettings({ ...userSettings, layoutMode: 'compact' })}
-                    className={`p-3 rounded-xl border text-left flex items-center gap-2.5 cursor-pointer transition-all ${
-                      (userSettings.layoutMode || 'compact') === 'compact'
-                        ? 'border-brand bg-brand-soft'
-                        : 'bg-muted dark:bg-zinc-900 border-border hover:bg-white'
-                    }`}
-                  >
-                    <Laptop className="w-4 h-4 text-foreground" />
-                    <div>
-                      <span className="text-xs font-semibold block text-foreground">
-                        Compact
-                      </span>
-                      <span className="text-[12px] text-muted-foreground">
-                        Fits more on screen
-                      </span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setUserSettings({ ...userSettings, layoutMode: 'comfortable' })}
-                    className={`p-3 rounded-xl border text-left flex items-center gap-2.5 cursor-pointer transition-all ${
-                      userSettings.layoutMode === 'comfortable'
-                        ? 'border-brand bg-brand-soft'
-                        : 'bg-muted dark:bg-zinc-900 border-border hover:bg-white'
-                    }`}
-                  >
-                    <Laptop className="w-4 h-4 text-foreground opacity-60" />
-                    <div>
-                      <span className="text-xs font-semibold block text-foreground">
-                        Comfortable
-                      </span>
-                      <span className="text-[12px] text-muted-foreground">
-                        More space around panels
-                      </span>
-                    </div>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Right: Theme Switcher & Visual Preview */}
-            <div className="lg:col-span-5 bg-card border border-border rounded-xl p-3.5 sm:p-4 shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-border pb-2">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-medium">
-                    Theme
-                  </h3>
-                </div>
-              </div>
-
-              {setIsDarkMode && (
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsDarkMode(false)}
-                    className={`p-3 rounded-xl border text-left flex items-center gap-2 cursor-pointer transition-all ${
-                      !isDarkMode
-                        ? 'border-brand bg-brand-soft'
-                        : 'bg-card border-border'
-                    }`}
-                  >
-                    <Sun className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-xs font-semibold text-foreground">
-                      Light
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsDarkMode(true)}
-                    className={`p-3 rounded-xl border text-left flex items-center gap-2 cursor-pointer transition-all ${
-                      isDarkMode
-                        ? 'border-brand bg-brand-soft'
-                        : 'bg-card border-border'
-                    }`}
-                  >
-                    <Moon className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-xs font-semibold text-foreground">
-                      Dark
-                    </span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
+          <AppearanceSettings settings={userSettings} onChange={setUserSettings} dark={isDarkMode} setDark={setIsDarkMode} />
         )}
 
         {/* TAB 3: PREFERENCES & AI DEFAULTS */}
@@ -331,24 +173,25 @@ export function SettingsView({
               
               <ApiKeySettings />
 
-              {/* Target Translation Language */}
+              {/* Default reply language */}
               <div className="space-y-2">
                 <div className="flex items-center gap-2 border-b border-border pb-1.5">
                   <h3 className="text-sm font-medium">
-                    Translation language
+                    Default reply language
                   </h3>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Customer emails in Quick Reply are translated into this language.
+                  Starting language for Quick Reply and Chat Support. Auto-detect follows the customer.
                 </p>
                 <Select 
-                  value={userSettings.targetTranslationLanguage || 'EN'} 
-                  onValueChange={(v) => setUserSettings({ ...userSettings, targetTranslationLanguage: v as LanguageType })}
+                  value={userSettings.defaultLanguage || 'AUTO'}
+                  onValueChange={(v) => setUserSettings({ ...userSettings, defaultLanguage: v as LanguageType })}
                 >
                   <SelectTrigger className="h-8 text-xs rounded-lg border border-border bg-white dark:bg-zinc-800 font-medium">
                     <SelectValue placeholder="Select target language" />
                   </SelectTrigger>
                   <SelectContent className="rounded-lg border border-border font-medium">
+                    <SelectItem value="AUTO">Auto-detect</SelectItem>
                     <SelectItem value="EN">English</SelectItem>
                     <SelectItem value="JP">日本語</SelectItem>
                     <SelectItem value="TC">繁體中文</SelectItem>
@@ -407,7 +250,7 @@ export function SettingsView({
                   </h3>
                 </div>
                 <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                  Your settings, customizations, Gemini API key, products, escalation templates, and history are stored only in this browser (localStorage). Nothing is saved on a server. Your text and API key are sent to the server only when you run an AI action.
+                  Your settings, customizations, Gemini API key, products, case analyses, templates, custom skills, and history are stored only in this browser (localStorage). AI actions send the relevant text, product settings, team name and key to this server for processing by Gemini. Do not paste secrets or confidential customer data.
                 </p>
               </div>
 
@@ -423,7 +266,7 @@ export function SettingsView({
                 {showDeleteConfirm ? (
                   <div className="bg-red-50 dark:bg-red-950/20 p-3.5 border border-danger rounded-xl space-y-2 shadow-sm">
                     <p className="text-xs font-medium text-red-800 dark:text-red-400">Reset all local data?</p>
-                    <p className="text-xs text-red-600 dark:text-red-500 font-sans">This cannot be undone. All settings, your saved API key, products, escalation templates, and history in this browser will be lost.</p>
+                    <p className="text-xs text-red-600 dark:text-red-500 font-sans">This cannot be undone. All settings, your saved API key, products, case analyses, templates, custom skills, and history in this browser will be lost.</p>
                     <div className="flex items-center gap-2 pt-1">
                       <button
                         className="h-8 px-3 text-xs font-medium rounded-lg border border-transparent bg-danger text-white hover:bg-danger-hover shadow-xs cursor-pointer"

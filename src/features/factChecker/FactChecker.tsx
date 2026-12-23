@@ -1,5 +1,6 @@
+import { splitQuickReply } from '@/shared/quickReplyVariants';
 import { MINIMIZED_PANEL_KEYS, PanelPair } from '@/src/components/PanelPair';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { docScopesOf, productsOf, teamNameOf } from '@/src/lib/customization';
 import { productsDocScope } from '@/src/lib/products';
@@ -38,14 +39,16 @@ function readWorkspaceText(source: WorkspaceSource): { label: string; text: stri
       let text = '';
       try {
         const history = JSON.parse(get('tsr_quick_history') || 'null');
-        if (Array.isArray(history) && history[0]?.outputEmail) text = history[0].outputEmail;
+        if (Array.isArray(history) && typeof history[0]?.outputEmail === 'string') {
+          text = splitQuickReply(history[0].outputEmail).email;
+        }
       } catch (_) {}
       return { label: 'Quick Reply', text: text || get('tsr_quick_notes') };
     }
     case 'rewriter':
       return { label: 'Draft Rewriter', text: get('draft_rewriter_text') };
     case 'closing':
-      return { label: 'Closing Case', text: get('tsr_closing_instructions') };
+      return { label: 'Closing Case', text: sessionStorage.getItem('case_assistant_closing_email') || '' };
     case 'escalation':
       return { label: 'Escalation', text: get('escalation_output') || get('escalation_raw_notes') };
   }
@@ -98,11 +101,14 @@ export function FactChecker({ selectedModel, userSettings, onTransferToQuickRepl
 
   /** Shows the auditor with `text` in the editor. */
   const openInAuditor = (text: string) => {
+    setResult(null);
     setInputText(text);
     setActiveToolMode('AUDITOR');
     setLeftViewMode('editor');
   };
 
+  const latestInput = useRef(inputText);
+  latestInput.current = inputText;
   const handleRunFactCheck = useCallback(
     async (overrideText?: string) => {
       const targetText = typeof overrideText === 'string' ? overrideText : inputText;
@@ -115,13 +121,16 @@ export function FactChecker({ selectedModel, userSettings, onTransferToQuickRepl
       const toastId = toast.loading('Checking your draft against official docs…');
       try {
         const auditResult = await factCheckTextApi({ text: targetText, domainContext, strictOfficialOnly, model: selectedModel });
+        if (latestInput.current !== targetText) {
+          toast.dismiss(toastId);
+          return;
+        }
         setResult(auditResult);
         setLeftViewMode('highlighted');
         setRightTab('sentences');
         setStatusFilter('ALL');
         toast.dismiss(toastId);
       } catch (error: any) {
-        console.error('Fact check error:', error);
         toast.error(error?.message || 'Failed to fact-check text.', { id: toastId });
       } finally {
         setIsChecking(false);

@@ -1,6 +1,11 @@
 node_modules
 dist
-.env
-.env.local
+.env*
+!.env.example
+*.zip
+*.log
+.firebase
+firebase*.json
+.aistudio
 .git
 .gitignore

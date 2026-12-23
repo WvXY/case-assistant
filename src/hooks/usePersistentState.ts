@@ -10,7 +10,7 @@ export const stringCodec: StorageCodec<string> = { parse: (raw) => raw, serializ
 export const numberCodec: StorageCodec<number> = {
   parse: (raw) => {
     const n = parseFloat(raw);
-    return Number.isNaN(n) ? undefined : n;
+    return Number.isFinite(n) ? n : undefined;
   },
   serialize: String,
 };
@@ -23,8 +23,7 @@ export function jsonCodec<T>(validate?: (value: unknown) => T | undefined): Stor
       try {
         const value = JSON.parse(raw);
         return validate ? validate(value) : (value as T);
-      } catch (e) {
-        console.error('Failed to parse stored value:', e);
+      } catch {
         return undefined;
       }
     },

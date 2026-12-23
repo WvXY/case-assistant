@@ -42,9 +42,9 @@ export interface FactCheckParams extends FactCheckOptions {
   text: string;
 }
 
-export function factCheckTextApi(params: FactCheckParams): Promise<FactCheckResult> {
+export function factCheckTextApi(params: FactCheckParams, signal?: AbortSignal): Promise<FactCheckResult> {
   return withGeminiErrors('factCheckTextApi', () =>
-    postJson<FactCheckResult>('/fact-check', params, 'Failed to fact-check text.')
+    postJson<FactCheckResult>('/fact-check', params, 'Failed to fact-check text.', signal)
   );
 }
 

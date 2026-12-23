@@ -1,3 +1,4 @@
+import { consumeStream } from './stream';
 import { apiFetch } from '@/src/lib/apiKey';
 import { cleanEmailMarkdown } from './textFormat';
 
@@ -38,31 +39,8 @@ export async function readSSEStream(path: string, body: unknown, onEvent: (event
     throw new Error(errJson.error || 'API request failed');
   }
 
-  const reader = res.body?.getReader();
-  if (!reader) throw new Error('No response stream available');
-
-  const decoder = new TextDecoder();
-  let buffer = '';
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop() || '';
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith('data: ')) continue;
-      try {
-        const data = JSON.parse(trimmed.substring(6));
-        if (data.error) throw new Error(data.error);
-        onEvent(data);
-      } catch (e: any) {
-        if (e.message && !e.message.includes('Unexpected end')) throw e;
-      }
-    }
-  }
+  if (!res.body) throw new Error('No response stream available');
+  await consumeStream(res.body, onEvent);
 }
 
 /**
@@ -77,7 +55,8 @@ export async function streamCleanText(path: string, body: unknown, onChunk: (tex
       onChunk(finalText);
     }
     if (eventData.review) onReview?.(eventData.review);
-    if (eventData.done && eventData.fullText) {
+    if (eventData.done) {
+      if (typeof eventData.fullText !== 'string' || !eventData.fullText.trim()) throw new Error('No complete reply was received.');
       finalText = cleanEmailMarkdown(eventData.fullText);
     }
   });

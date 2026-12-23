@@ -25,8 +25,8 @@ export function sseRoute(label: string, handler: Handler) {
     initSSE(res);
     try {
       await handler(req, res);
-    } catch (error: any) {
-      console.error(`${label} error:`, error);
+    } catch (error) {
+      console.warn(`[${label}] stream failed`);
       writeSSEError(res, error);
     }
   };
@@ -49,12 +49,17 @@ export async function streamTextToSSE(res: Response, ai: GoogleGenAI, model: str
   const responseStream = await ai.models.generateContentStream({ model, contents: prompt, config });
   let fullText = "";
   for await (const chunk of responseStream) {
+    if (res.destroyed) return;
+    const reason = chunk.candidates?.[0]?.finishReason;
+    if (reason && reason !== 'STOP' && reason !== 'FINISH_REASON_UNSPECIFIED') throw new Error(reason);
     if (chunk.text) {
       fullText += chunk.text;
       writeSSE(res, { text: cleanPlainTextOutput(fullText) });
     }
   }
+  if (res.destroyed) return;
   let finalText = cleanPlainTextOutput(fullText);
+  if (!finalText.trim()) throw new Error("Empty model response");
   if (finalize) {
     const finalized = await finalize(finalText);
     finalText = finalized.text;

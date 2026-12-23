@@ -21,7 +21,11 @@ interface DocCitation extends WebSource {
   snippet: string;
 }
 
-const hostnameOf = (url: string) => new URL(url).hostname.replace(/^www\./, '');
+function hostnameOf(url: string) {
+  const parsed = new URL(url);
+  if (!['https:', 'http:'].includes(parsed.protocol)) throw new Error('Not a web source');
+  return parsed.hostname.replace(/^www\./, '');
+}
 
 /** Web pages Google Search grounding used for the answer. */
 function groundedWebSources(response: GenerateContentResponse): WebSource[] {
@@ -33,27 +37,23 @@ function groundedWebSources(response: GenerateContentResponse): WebSource[] {
     try {
       const domain = hostnameOf(url);
       sources.push({ title: String(chunk.web.title || new URL(url).hostname), url, domain });
-    } catch (_) {
-      sources.push({ title: String(chunk.web.title || 'Official Documentation'), url, domain: '' });
-    }
+    } catch { /* Ignore invalid source links. */ }
   }
   return sources;
 }
 
 /** Normalizes the model's officialDocs array. */
-function normalizeDocs(docs: unknown, refIndexFallback: (i: number) => number, unknownDomain: string): DocCitation[] {
+function normalizeDocs(docs: unknown, refIndexFallback: (i: number) => number): DocCitation[] {
   if (!Array.isArray(docs)) return [];
   return docs
-    .filter((d: any) => d && (d.url || d.title))
+    .filter((d: any) => typeof d?.url === 'string' && d.url.trim())
     .map((d: any, i: number) => {
       const url = String(d.url || '').trim();
-      let domain = String(d.domain || '').trim();
-      if (!domain && url) {
-        try {
-          domain = hostnameOf(url);
-        } catch (_) {
-          domain = unknownDomain;
-        }
+      let domain: string;
+      try {
+        domain = hostnameOf(url);
+      } catch {
+        return null;
       }
       return {
         refIndex: Number(d.refIndex) || refIndexFallback(i),
@@ -62,15 +62,16 @@ function normalizeDocs(docs: unknown, refIndexFallback: (i: number) => number, u
         domain,
         snippet: String(d.snippet || '').trim()
       };
-    });
+    }).filter(Boolean);
 }
 
 const hasSource = (docs: DocCitation[]) => docs.some((d) => /^https?:\/\//i.test(d.url));
 
 /** Normalizes one sentence of a sentence-by-sentence audit. Nothing counts as verified without a source. */
-function normalizeSentence(s: any, idx: number, unknownDomain: string) {
-  const isMeaningful = Boolean(s.isMeaningful);
-  const officialDocs = normalizeDocs(s.officialDocs, () => idx + 1, unknownDomain);
+function normalizeSentence(s: any, idx: number) {
+  if (typeof s?.originalSentence !== 'string' || !s.originalSentence.trim()) throw new Error('Missing sentence');
+  const isMeaningful = s.isMeaningful !== false || String(s.status).toUpperCase() !== 'CONVERSATIONAL';
+  const officialDocs = normalizeDocs(s.officialDocs, () => idx + 1);
 
   const defaultStatus = isMeaningful ? 'UNVERIFIED' : 'CONVERSATIONAL';
   const rawStatus = String(s.status || '').toUpperCase();
@@ -90,6 +91,12 @@ function normalizeSentence(s: any, idx: number, unknownDomain: string) {
     citationNumbers: Array.isArray(s.citationNumbers) ? s.citationNumbers.map(Number) : [],
     officialDocs
   };
+}
+
+/** Do not give an empty or broken model response a perfect score. */
+export function auditSentences(raw: unknown) {
+  if (!Array.isArray(raw) || !raw.length) throw new Error('Incomplete audit');
+  return raw.map(normalizeSentence);
 }
 
 /** Share of factual sentences that hold up: verified counts fully, nearly right counts half. */
@@ -123,14 +130,11 @@ factCheckRouter.post("/fact-check", jsonRoute("fact-check", async (req, res) => 
   let parsed: any = {};
   try {
     parsed = JSON.parse(extractJson(response.text || ''));
-  } catch (parseErr) {
-    console.error("Failed to parse JSON directly from fact-check response, attempting fallback:", parseErr);
+  } catch {
     throw new Error("Failed to parse structured fact-check audit. Please try again.");
   }
 
-  const sentences = Array.isArray(parsed.sentences)
-    ? parsed.sentences.map((s: any, idx: number) => normalizeSentence(s, idx, 'official-docs'))
-    : [];
+  const sentences = auditSentences(parsed?.sentences);
 
   res.json({
     overallScore: accuracyScore(sentences),
@@ -154,7 +158,7 @@ factCheckRouter.post("/find-official-doc-for-claim", jsonRoute("find-official-do
   const response = await generateGrounded(ai, model, buildClaimLookupPrompt(claim, domainContext, strictOfficialOnly));
   const parsed = JSON.parse(extractJson(response.text || ''));
 
-  const officialDocs = normalizeDocs(parsed.officialDocs, (i) => i + 1, '');
+  const officialDocs = normalizeDocs(parsed.officialDocs, (i) => i + 1);
   const rawStatus = String(parsed.status).toUpperCase();
   const isKnown = ['VERIFIED', 'NEEDS_NUANCE', 'INACCURATE'].includes(rawStatus);
   const status = isKnown && (rawStatus !== 'VERIFIED' || hasSource(officialDocs)) ? rawStatus : 'UNVERIFIED';
@@ -179,9 +183,7 @@ factCheckRouter.post("/draft-doc-backed-email", jsonRoute("draft-doc-backed-emai
   const response = await generateGrounded(ai, model, buildDocBackedEmailPrompt(notes, domainContext, strictOfficialOnly));
   const parsed = JSON.parse(extractJson(response.text || ''));
 
-  const sentences = Array.isArray(parsed.sentences)
-    ? parsed.sentences.map((s: any, idx: number) => normalizeSentence(s, idx, ''))
-    : [];
+  const sentences = auditSentences(parsed?.sentences);
 
   res.json({
     overallScore: accuracyScore(sentences),

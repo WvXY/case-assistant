@@ -167,13 +167,14 @@ export const InputPanel = forwardRef<HTMLDivElement, InputPanelProps>(function I
           </div>
           {isStanceExpanded && (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 pt-1 pb-2">
+              <p className="col-span-full text-xs text-muted-foreground">These settings apply to all three lengths.</p>
               <ToneStanceControl title="Directness" value={directness} onChange={onDirectnessChange} />
               <ToneStanceControl title="Empathy" value={empathy} onChange={onEmpathyChange} type="sympathy" />
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-3 border-t border-border shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border shrink-0">
           <LanguageSelect value={language} onChange={onLanguageChange} />
           <Button
             size="lg"

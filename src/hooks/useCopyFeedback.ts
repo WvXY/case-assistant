@@ -12,8 +12,13 @@ export function useCopyFeedback<K = true>(resetMs = 2000) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const copy = useCallback(
-    (text: string, message: string, key: K = true as K) => {
-      navigator.clipboard.writeText(text);
+    async (text: string, message: string, key: K = true as K) => {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        toast.error('Could not copy. Check clipboard permissions or select and copy the text manually.');
+        return;
+      }
       toast.success(message);
       setCopied(() => key);
       clearTimeout(timer.current);

@@ -31,8 +31,7 @@ export async function reviewDraft(ai: GoogleGenAI, model: string, source: string
     }
     const missing = (Array.isArray(parsed?.missing) ? parsed.missing : []).map(String).filter((m: string) => m.trim());
     return text.trim() ? { text: cleanPlainTextOutput(text), review: { changes, missing } } : { text: draft, review: { changes: [], missing } };
-  } catch (error: any) {
-    console.error("Draft check failed:", error?.message || error);
+  } catch {
     return { text: draft, review: { changes: [], missing: [], failed: true } };
   }
 }

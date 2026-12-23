@@ -105,15 +105,40 @@ What we need from the escalation team:
 
 Next update due:`;
 
+const CHAT_HANDOVER = `Title:
+Customer request:
+Environment:
+Impact:
+Chat summary:
+Troubleshooting completed:
+What the customer has already tried:
+Outstanding questions:
+Next action and owner:
+Agreed follow-up time:
+References:`;
+
+const URGENT_CONSULT = `Urgent question:
+Why this needs immediate attention:
+Affected users or services:
+Time first observed:
+Current mitigation:
+Evidence and errors:
+What has been ruled out:
+Requested action:
+Next update due:`;
+
 export const BUILT_IN_TEMPLATES: EscalationTemplate[] = [
   { id: 'builtin-consult', name: 'Technical Consult', body: TECHNICAL_CONSULT, builtIn: true },
   { id: 'builtin-bug', name: 'Bug Report', body: BUG_REPORT, builtIn: true },
   { id: 'builtin-incident', name: 'Incident Escalation', body: INCIDENT_ESCALATION, builtIn: true },
+  { id: 'builtin-handover', name: 'Chat Handover', body: CHAT_HANDOVER, builtIn: true },
+  { id: 'builtin-urgent', name: 'Urgent Consult', body: URGENT_CONSULT, builtIn: true },
 ];
 
 export const newTemplateId = () => `tpl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
-const ALL_TEMPLATES_KEY = 'escalation_templates_v2';
+const PREVIOUS_KEY = 'escalation_templates_v2';
+const ALL_TEMPLATES_KEY = 'escalation_templates_v3';
 const CHANGE_EVENT = 'escalation-templates-changed';
 
 /** The built-in template a template started from, if any. */
@@ -135,19 +160,25 @@ const fromDefaults = () => BUILT_IN_TEMPLATES.map(({ builtIn, ...t }) => ({ ...t
  */
 export function loadTemplates(): EscalationTemplate[] {
   try {
-    const raw = localStorage.getItem(ALL_TEMPLATES_KEY);
-    if (raw) {
-      const list = JSON.parse(raw);
-      if (Array.isArray(list)) {
-        const valid = list.filter((t) => t && t.id && typeof t.name === 'string' && typeof t.body === 'string');
-        if (valid.length) return valid.map(({ builtIn, ...t }) => t);
-      }
-    }
-    // First run on this version: defaults followed by any templates saved by the older version.
-    const migrated = [...fromDefaults(), ...loadUserTemplates()];
-    localStorage.setItem(ALL_TEMPLATES_KEY, JSON.stringify(migrated));
+    const current = localStorage.getItem(ALL_TEMPLATES_KEY);
+    const raw = current ?? localStorage.getItem(PREVIOUS_KEY);
+    const list = raw && JSON.parse(raw);
+    const saved: EscalationTemplate[] = Array.isArray(list)
+      ? list.filter(t => t && typeof t.id === 'string' && t.id && typeof t.name === 'string' && typeof t.body === 'string')
+          .map(({ id, name, body }) => ({ id, name, body }))
+      : [];
+    if (current && saved.length) return saved;
+    // Add just the new defaults once. Do not restore removed templates or overwrite edits.
+    const migrated = saved.length
+      ? [...saved, ...fromDefaults().filter(t => ['builtin-handover', 'builtin-urgent'].includes(t.id) && !saved.some(old => old.id === t.id || old.name === t.name))]
+      : [...fromDefaults(), ...loadUserTemplates()];
+    try {
+      localStorage.setItem(ALL_TEMPLATES_KEY, JSON.stringify(migrated));
+      localStorage.removeItem(PREVIOUS_KEY);
+      localStorage.removeItem(LEGACY_CONSULT_TEMPLATE_KEY);
+    } catch { /* Keep the in-memory list and older storage if the migration cannot be saved. */ }
     return migrated;
-  } catch (_) {
+  } catch {
     return fromDefaults();
   }
 }
@@ -179,7 +210,6 @@ function loadUserTemplates(): EscalationTemplate[] {
       return Array.isArray(list) ? list.filter((t) => t && t.id && typeof t.body === 'string') : [];
     }
     const legacy = localStorage.getItem(LEGACY_CONSULT_TEMPLATE_KEY);
-    localStorage.removeItem(LEGACY_CONSULT_TEMPLATE_KEY);
     return legacy && legacy.trim() && legacy.trim() !== LEGACY_DEFAULT_CONSULT.trim()
       ? [{ id: newTemplateId(), name: 'My Consult Template', body: legacy }]
       : [];

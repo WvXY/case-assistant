@@ -9,10 +9,16 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: "50mb" }));
+// Do not return the parser's error (which can quote private request text).
+const handleInvalidBody: express.ErrorRequestHandler = (err, _req, res, _next) => {
+  const tooLarge = err.status === 413;
+  res.status(tooLarge ? 413 : 400).json({ error: tooLarge ? "Request is too large." : "Invalid JSON request." });
+};
+app.use(handleInvalidBody);
 
 // Health Check
 app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", geminiKeyConfigured: Boolean(process.env.GEMINI_API_KEY) });
+  res.json({ status: "ok", geminiKeyConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()) });
 });
 
 // Gemini API Routes
@@ -28,8 +34,9 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*all', (_req, res) => {
+    // Only serve frontend assets, never the server bundle or its source map.
+    app.use('/assets', express.static(path.join(distPath, 'assets')));
+    app.get('/{*all}', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

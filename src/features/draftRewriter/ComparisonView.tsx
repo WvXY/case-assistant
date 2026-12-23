@@ -1,4 +1,5 @@
-import type { ViewMode, ResizerProps } from './types';
+import { useState } from 'react';
+import type { ResizerProps } from './types';
 import { ArrowLeft, Copy, RotateCcw } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
 import { Textarea } from '@/src/components/ui/textarea';
@@ -13,10 +14,8 @@ interface ComparisonViewProps {
   comparisonRef: React.RefObject<HTMLDivElement | null>;
   comparisonSplit: number;
   draftText: string;
-  editedRewrittenText: string;
   handleApplyAsNewBase: () => void;
   handleCopy: (text: string) => void;
-  isEditingRewritten: boolean;
   isLargeScreen: boolean;
   isRewriting: boolean;
   originalWordCount: number;
@@ -25,9 +24,7 @@ interface ComparisonViewProps {
   review: DraftReview | null;
   rewrittenWordCount: number;
   selectedModel: string;
-  setActiveViewMode: (mode: ViewMode) => void;
-  setEditedRewrittenText: (text: string) => void;
-  setIsEditingRewritten: (editing: boolean) => void;
+  onBack: () => void;
   setRewrittenText: (text: string) => void;
   wordDifference: number;
 }
@@ -37,10 +34,8 @@ export function ComparisonView({
   comparisonRef,
   comparisonSplit,
   draftText,
-  editedRewrittenText,
   handleApplyAsNewBase,
   handleCopy,
-  isEditingRewritten,
   isLargeScreen,
   isRewriting,
   originalWordCount,
@@ -49,12 +44,13 @@ export function ComparisonView({
   review,
   rewrittenWordCount,
   selectedModel,
-  setActiveViewMode,
-  setEditedRewrittenText,
-  setIsEditingRewritten,
+  onBack,
   setRewrittenText,
   wordDifference,
 }: ComparisonViewProps) {
+  const [isEditing, setEditing] = useState(false);
+  const isEditingRewritten = isEditing && !isRewriting;
+  const unavailable = isRewriting || !rewrittenText.trim();
   return (
     <div className="flex-1 flex flex-col h-[75vh] md:h-full min-h-[420px] md:min-h-0 bg-card border border-border rounded-xl shadow-sm overflow-hidden">
 
@@ -66,16 +62,16 @@ export function ComparisonView({
             {wordDifference}% words)
           </span>
         </span>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" onClick={() => setActiveViewMode('editor')}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="ghost" onClick={onBack}>
             <ArrowLeft />
             Back to draft
           </Button>
-          <Button variant="outline" onClick={handleApplyAsNewBase} title="Replace your draft with this version and keep editing">
+          <Button variant="outline" disabled={unavailable} onClick={handleApplyAsNewBase} title="Replace your draft with this version and keep editing">
             <RotateCcw />
             Use as new draft
           </Button>
-          <Button onClick={() => handleCopy(isEditingRewritten ? editedRewrittenText : rewrittenText)}>
+          <Button disabled={unavailable} onClick={() => handleCopy(rewrittenText)}>
             <Copy />
             Copy
           </Button>
@@ -122,10 +118,8 @@ export function ComparisonView({
               <div className="flex items-center gap-2">
                 <span className="text-[12px] text-muted-foreground font-medium">{rewrittenWordCount} words</span>
                 <button
-                  onClick={() => {
-                    if (!isEditingRewritten) setEditedRewrittenText(rewrittenText);
-                    setIsEditingRewritten(!isEditingRewritten);
-                  }}
+                  disabled={isRewriting}
+                  onClick={() => setEditing(!isEditingRewritten)}
                   className="text-[12px] font-medium underline text-foreground dark:text-zinc-300 hover:text-danger cursor-pointer"
                 >
                   {isEditingRewritten ? 'Done' : 'Edit'}
@@ -136,8 +130,8 @@ export function ComparisonView({
             <div className="flex-1 p-3 overflow-y-auto">
               {isEditingRewritten ? (
                 <Textarea
-                  value={editedRewrittenText}
-                  onChange={(e) => setEditedRewrittenText(e.target.value)}
+                  value={rewrittenText}
+                  onChange={(e) => setRewrittenText(e.target.value)}
                   rows={12}
                   className="w-full h-full resize-none rounded-xl border border-border bg-card p-3 text-xs sm:text-sm font-sans leading-relaxed text-foreground dark:text-zinc-100 focus-visible:ring-0 shadow-inner"
                 />
@@ -152,13 +146,10 @@ export function ComparisonView({
             </div>
             <DraftReviewNotice review={review} className="border-x-0 border-b-0" />
             <AiWritingCheck
-              text={isEditingRewritten ? editedRewrittenText : rewrittenText}
+              text={rewrittenText}
               disabled={isRewriting}
               model={selectedModel}
-              onApply={(revised) => {
-                setRewrittenText(revised);
-                setEditedRewrittenText(revised);
-              }}
+              onApply={setRewrittenText}
               className="shrink-0 border-x-0 border-b-0"
             />
           </div>

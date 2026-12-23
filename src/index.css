@@ -6,7 +6,8 @@
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
+    --font-sans: var(--app-font);
+    --font-mono: var(--app-code);
     --color-neutral-950: #1C1C1C;
     --color-zinc-950: var(--app-zinc-950);
     --color-zinc-900: var(--app-zinc-900);
@@ -75,6 +76,8 @@
 }
 
 :root {
+    --app-font: 'Geist Variable', sans-serif;
+    --app-code: ui-monospace, 'SFMono-Regular', Consolas, monospace;
     --bh: 272;
     --bc: 0.19;
     --app-zinc-950: #09090b;
@@ -180,13 +183,58 @@
     --sidebar-ring: oklch(0.68 0.18 275);
 }
 
+/* Preferences use bundled or system fonts, without contacting a font service. */
+html[data-font-scale="compact"] { font-size: 93.75%; }
+html[data-font-scale="comfortable"] { font-size: 112.5%; }
+html[data-ui-font="system"] { --app-font: system-ui, sans-serif; }
+html[data-ui-font="serif"] { --app-font: Georgia, 'Times New Roman', serif; }
+html[data-mono-font="courier"] { --app-code: 'Courier New', Courier, monospace; }
+html[data-ui-style="minimalism"] {
+  --radius: 0.3rem;
+  --background: var(--card);
+  --shadow-xs: none;
+  --shadow-sm: none;
+}
+html[data-ui-style="glass"] {
+  --radius: 0.9rem;
+  --card: color-mix(in oklab, var(--popover) 83%, transparent);
+}
+html[data-ui-style="glass"] #root > .bg-background {
+  background-image: radial-gradient(ellipse at top left, var(--highlight), transparent 75%), radial-gradient(ellipse at bottom right, var(--brand-soft), transparent 75%);
+}
+html[data-ui-style="glass"] :is(aside, main > div > div) > .bg-card { backdrop-filter: blur(14px); }
+html[data-ui-style="neumorphism"] {
+  --radius: 1rem;
+  --background: var(--secondary);
+  --card: color-mix(in oklab, var(--popover) 35%, var(--secondary));
+  --shadow-sm: 4px 5px 12px rgb(0 0 0 / 0.1), -4px -5px 12px rgb(255 255 255 / 0.22);
+}
+html.dark[data-ui-style="neumorphism"] { --shadow-sm: 4px 5px 12px rgb(0 0 0 / 0.35), -4px -5px 12px rgb(255 255 255 / 0.04); }
+html[data-ui-style="mondrian"] {
+  --radius: 0.1rem;
+  --border: color-mix(in oklab, var(--foreground) 75%, var(--background));
+  --shadow-sm: 2px 2px 0 var(--border);
+}
+html[data-ui-style="mondrian"] aside { border-right: 3px solid var(--foreground); }
+html[data-ui-style="mondrian"] main { border-top: 4px solid; border-image: linear-gradient(90deg,#de3831 27%,#18468e 27% 82%,#f4c724 82%) 1; }
+
 /* Accent color picker (Settings → Appearance) */
+[data-theme-color="indigo"] { --bh: 272; --bc: 0.19; }
 [data-theme-color="blue"] { --bh: 255; --bc: 0.2; }
 [data-theme-color="emerald"] { --bh: 160; --bc: 0.15; }
 [data-theme-color="amber"] { --bh: 60; --bc: 0.17; }
 [data-theme-color="rose"] { --bh: 12; --bc: 0.21; }
 [data-theme-color="zinc"] { --bh: 264; --bc: 0.015; }
-.dark[data-theme-color="zinc"], [data-theme-color="zinc"] .dark { --brand: oklch(0.72 0.01 264); }
+/* Recompute derived custom properties at the element that overrides the hue. */
+[data-theme-color]:not(html) {
+  --brand: oklch(0.54 var(--bc) var(--bh));
+  --brand-soft: oklch(0.955 calc(var(--bc) * 0.14) var(--bh));
+}
+.dark [data-theme-color] {
+  --brand: oklch(0.72 var(--bc) var(--bh));
+  --brand-soft: oklch(0.62 var(--bc) var(--bh) / 0.16);
+}
+.dark[data-theme-color="zinc"] { --brand: oklch(0.72 0.01 264); }
 
 @layer utilities {
   .no-scrollbar { scrollbar-width: none; }
@@ -348,7 +396,7 @@
     color: var(--foreground);
   }
   html {
-    font-family: 'Geist Variable', sans-serif;
+    font-family: var(--app-font);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "cv11", "ss01";

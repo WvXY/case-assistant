@@ -1,38 +1,43 @@
 import type { DraftReview, QuickVariantId } from '@/src/lib/gemini';
 import type { LanguageType, QuickTonePreset } from '@/src/types';
 import { INTERNAL_NOTE_MARKER as NOTE_MARKER } from '@/shared/noteTemplates';
+import type { QuickVariantTexts } from '@/shared/quickReplyVariants';
 
-export type VariantTexts = Record<QuickVariantId, string>;
+export type VariantTexts = QuickVariantTexts;
 
-export type VariantReviews = Partial<Record<QuickVariantId, DraftReview>>;
+export interface Reply {
+  status: 'idle' | 'running' | 'done' | 'error';
+  text: string;
+  review?: DraftReview;
+  error?: string;
+  durationMs?: number;
+}
 
-export const EMPTY_VARIANTS: VariantTexts = { DIRECT: '', BALANCED: '', EMPATHETIC: '' };
+export type Replies = Record<QuickVariantId, Reply>;
 
-export interface QuickGenerationHistoryItem {
-  id: string;
-  timestamp: number;
+export interface ReplyInputs {
   previousEmail: string;
   quickNotes: string;
-  /** Only present on items saved by older versions. */
-  tonePreset?: QuickTonePreset;
   directness?: number;
   empathy?: number;
   language: LanguageType;
+}
+
+export interface QuickGenerationHistoryItem extends ReplyInputs {
+  id: string;
+  timestamp: number;
+  /** Only present on items saved by older versions. */
+  tonePreset?: QuickTonePreset;
   outputEmail: string;
-  selectedVariantId?: QuickVariantId;
-  variantTexts?: VariantTexts;
+  selectedVariantId: QuickVariantId;
+  variantTexts: VariantTexts;
 }
 
+export { splitQuickReply as splitInternalNote } from '@/shared/quickReplyVariants';
 
-/** Splits a generated reply into the customer email and the +++INT+++ internal note. */
-export function splitInternalNote(text: string): { email: string; note: string } {
-  const i = text.indexOf(NOTE_MARKER);
-  return i === -1 ? { email: text.trim(), note: '' } : { email: text.substring(0, i).trim(), note: text.substring(i).trim() };
-}
-
-/** Joins an email body and internal note back into one reply. */
+/** A pasted or edited note must never silently become part of the customer email. */
 export function joinInternalNote(email: string, note: string): string {
   if (!note) return email;
-  if (!email) return note;
-  return `${email}\n\n${note}`;
+  const marked = note.startsWith(NOTE_MARKER) ? note : `${NOTE_MARKER}\n${note}`;
+  return email ? `${email}\n\n${marked}` : marked;
 }

@@ -1,14 +1,12 @@
-export const sampleDraft = (team: string) => `Hello team,
+export const sampleDraft = (team: string) => `Hello,
 
-I think there might be an issue with your database sync that was reported earlier today. Based on our log investigation, it appears there was an intermittent network timeout between the primary database cluster and the secondary backup node at around 08:30 UTC.
+Thanks for reporting that your saved filters disappeared after the update. We can still see the filters in your workspace, but we're checking why the list appears empty.
 
-We believe adjusting the connection pooling settings and restarting the sync service daemon resolved the bottleneck. Latency has returned to normal levels now.
+Please refresh the page and try again. That should definitely take care of it. If not, send us the name of a missing filter so we can check it.
 
-For detailed steps on database failover configurations and sync parameters, please refer to our official guide: https://docs.example.com/guides/database-replication
+We'll share what we find in our next update.
 
-Please let us know if you observe any further latency or if you have any questions.
-
-Best regards,
+Thanks,
 ${team}`;
 
 export interface CasePresetItem {

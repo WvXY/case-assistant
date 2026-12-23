@@ -8,7 +8,7 @@ import { DEFAULT_CLOSING_NOTE_TEMPLATE, DEFAULT_INTERNAL_NOTE_TEMPLATE } from '@
 import { TEAM_NAME as ENV_TEAM_NAME, ESCALATION_TIMEZONE as ENV_ESCALATION_TIMEZONE } from '@/src/lib/branding';
 
 /** Same key useSettings() persists to. */
-const SETTINGS_STORAGE_KEY = 'tsr_preview_user_settings';
+export const SETTINGS_STORAGE_KEY = 'tsr_preview_user_settings';
 
 export const DEFAULT_TEAM_NAME = ENV_TEAM_NAME;
 export const DEFAULT_ESCALATION_TIMEZONE = ENV_ESCALATION_TIMEZONE;
@@ -94,7 +94,8 @@ export const newPresetId = () => `p-${Date.now().toString(36)}-${Math.random().t
 export function getSavedSettings(): Partial<UserSettings> {
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Partial<UserSettings>) : {};
+    const value = raw && JSON.parse(raw);
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   } catch (_) {
     return {};
   }

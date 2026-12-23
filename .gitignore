@@ -8,7 +8,9 @@ coverage/
 !.env.example
 
 # Legacy Firebase config (no longer used; kept ignored so it is never committed)
-firebase-applet-config.json
+firebase*.json
+.firebase/
+*.zip
 
 # AI Studio workspace artifacts
 .aistudio/

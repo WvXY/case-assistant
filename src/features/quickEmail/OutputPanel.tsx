@@ -1,7 +1,8 @@
-import { MinimizeButton } from '@/src/components/PanelPair';
 import { forwardRef } from 'react';
-import { Check, Columns, Copy, LayoutList, Loader2, Mail, ShieldCheck, Wand2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { AlertCircle, Check, Columns, Copy, LayoutList, Loader2, Mail, RefreshCw, ShieldCheck, Wand2 } from 'lucide-react';
+import { formatReplyLengthMetric, QUICK_VARIANTS_CONFIG, type QuickVariantId } from '@/shared/quickReplyVariants';
+import { INTERNAL_NOTE_MARKER } from '@/shared/noteTemplates';
+import { MinimizeButton } from '@/src/components/PanelPair';
 import { Button } from '@/src/components/ui/button';
 import { Segmented } from '@/src/components/ui/segmented';
 import { EmptyState } from '@/src/components/EmptyState';
@@ -11,24 +12,24 @@ import { DraftReviewNotice } from '@/src/components/DraftReviewNotice';
 import { AIAnalyzingIndicator } from '@/src/components/AIAnalyzingIndicator';
 import { renderTextWithLinks } from '@/src/components/RichChatInput';
 import { ResizeHandle } from '@/src/components/ResizeHandle';
-import { QUICK_VARIANTS_CONFIG, type DraftReview, type QuickVariantId } from '@/src/lib/gemini';
-import { getSavedSettings, internalNoteTemplateOf } from '@/src/lib/customization';
-import { INTERNAL_NOTE_MARKER } from '@/shared/noteTemplates';
-import { joinInternalNote, splitInternalNote, type VariantTexts } from './types';
+import { useCopyFeedback } from '@/src/hooks/useCopyFeedback';
+import { joinInternalNote, splitInternalNote, type Replies, type Reply } from './types';
 
 export type CopyTarget = 'full' | 'body' | 'note';
 
-interface OutputPanelProps {
+interface VariantControls {
+  replies: Replies;
+  selectedVariantId: QuickVariantId;
+  onRegenerate: (id: QuickVariantId) => void;
+  canRegenerate: boolean;
+}
+
+interface OutputPanelProps extends VariantControls {
   width: string;
   model: string;
-  variantTexts: VariantTexts;
-  /** Check result for the selected version. */
-  review?: DraftReview;
-  streamingVariants: Record<QuickVariantId, boolean>;
-  selectedVariantId: QuickVariantId;
+  internalNoteTemplate: string;
   onSelectVariant: (id: QuickVariantId) => void;
   onChangeSelectedText: (text: string) => void;
-  isGenerating: boolean;
   isCompareMode: boolean;
   onCompareModeChange: (compare: boolean) => void;
   copiedType: CopyTarget | null;
@@ -40,112 +41,132 @@ interface OutputPanelProps {
   onTransferToFactChecker?: (text: string, autoRun?: boolean) => void;
 }
 
-/** Right panel: the three tone versions, as tabs with an editor, or side by side. */
+function ReplyStatus({ reply, email, onGenerate, enabled }: {
+  reply: Reply;
+  email: string;
+  onGenerate: () => void;
+  enabled: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground shrink-0">
+      {email.trim() && <span className="tabular-nums">{formatReplyLengthMetric(email)}</span>}
+      {reply.status === 'running' ? (
+        <span role="status">Writing…</span>
+      ) : (
+        <>
+          {reply.durationMs != null && <span>{(reply.durationMs / 1000).toFixed(1)}s</span>}
+          {enabled && (
+            <Button size="xs" variant="ghost" className="ml-auto" onClick={onGenerate}>
+              <RefreshCw />
+              {reply.error ? 'Retry' : reply.status === 'idle' ? 'Generate' : 'Regenerate'}
+            </Button>
+          )}
+        </>
+      )}
+      {reply.error && (
+        <p role="alert" className="w-full text-danger">
+          {reply.error}{reply.text && ' Your previous draft was kept.'}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Select an individual length as soon as it is usable, or compare all three. */
 export const OutputPanel = forwardRef<HTMLDivElement, OutputPanelProps>(function OutputPanel(props, ref) {
   const {
-    width,
-    model,
-    variantTexts,
-    review,
-    streamingVariants,
-    selectedVariantId,
-    onSelectVariant,
-    onChangeSelectedText,
-    isGenerating,
-    isCompareMode,
-    onCompareModeChange,
-    copiedType,
-    onCopy,
-    topHeightPercent,
-    resizeHandleProps,
-    onTransferToDraftRewriter,
-    onTransferToFactChecker,
+    width, model, internalNoteTemplate, replies, selectedVariantId, onSelectVariant, onChangeSelectedText,
+    onRegenerate, canRegenerate, isCompareMode, onCompareModeChange, copiedType, onCopy, topHeightPercent,
+    resizeHandleProps, onTransferToDraftRewriter, onTransferToFactChecker,
   } = props;
-
-  const outputEmail = variantTexts[selectedVariantId] || '';
-  const { email: emailContent, note: internalNoteContent } = splitInternalNote(outputEmail);
-  const hasAnyVariantContent = Object.values(variantTexts).some((t) => t.trim().length > 0);
+  const selected = replies[selectedVariantId];
+  const running = selected.status === 'running';
+  const started = Object.values(replies).some((reply) => reply.status !== 'idle');
+  const { email, note } = splitInternalNote(selected.text);
+  const choose = (id: QuickVariantId) => {
+    onSelectVariant(id);
+    onCompareModeChange(false);
+  };
 
   let body: React.ReactNode;
-  if (isCompareMode && hasAnyVariantContent) {
+  if (isCompareMode && started) {
     body = (
       <CompareView
-        variantTexts={variantTexts}
-        streamingVariants={streamingVariants}
+        replies={replies}
         selectedVariantId={selectedVariantId}
-        onChoose={(id) => {
-          onSelectVariant(id);
-          onCompareModeChange(false);
-        }}
+        onChoose={choose}
+        canRegenerate={canRegenerate}
+        onRegenerate={onRegenerate}
       />
     );
-  } else if (outputEmail) {
+  } else if (selected.text || selected.status === 'done') {
     body = (
-      <div className="flex-1 p-3 flex flex-col min-h-0 overflow-hidden">
-        {/* Customer email */}
-        <div style={{ height: `${topHeightPercent}%` }} className="flex flex-col gap-2 min-h-[120px] overflow-hidden">
-          <div className="flex items-center justify-between shrink-0">
+      <div className="flex-1 p-3 flex flex-col min-h-0 overflow-y-auto">
+        <div style={{ height: `${topHeightPercent}%` }} className="flex flex-col gap-2 min-h-[150px] overflow-y-auto">
+          <div className="flex flex-wrap items-center justify-between shrink-0 gap-1">
             <span className="text-sm font-medium">Customer email</span>
-            <Button onClick={() => onCopy('body')}>
+            <Button onClick={() => onCopy('body')} disabled={running || !email.trim()}>
               {copiedType === 'body' ? <Check /> : <Copy />}
               {copiedType === 'body' ? 'Copied' : 'Copy email'}
             </Button>
           </div>
           <Textarea
-            value={emailContent}
-            onChange={(e) => onChangeSelectedText(joinInternalNote(e.target.value, internalNoteContent))}
+            value={email}
+            readOnly={running}
+            onChange={(e) => onChangeSelectedText(joinInternalNote(e.target.value, note))}
             aria-label="Customer email"
-            className="flex-1 min-h-0 resize-none p-3 md:text-sm leading-relaxed"
+            className="flex-1 min-h-20 resize-none p-3 md:text-sm leading-relaxed"
           />
-          <DraftReviewNotice review={review} className="rounded-lg" />
+          <DraftReviewNotice review={selected.review} className="rounded-lg" />
           <AiWritingCheck
-            text={emailContent}
-            disabled={isGenerating}
+            key={selectedVariantId}
+            text={email}
+            disabled={running}
             model={model}
-            onApply={(revised) => onChangeSelectedText(joinInternalNote(revised, internalNoteContent))}
+            onApply={(revised) => onChangeSelectedText(joinInternalNote(revised, note))}
             className="shrink-0"
           />
         </div>
 
         <ResizeHandle orientation="row" title="Drag to resize" {...resizeHandleProps} />
 
-        {/* Internal support note (+++INT+++) */}
-        <div style={{ height: `${100 - topHeightPercent}%` }} className="flex flex-col gap-2 flex-1 min-h-[100px] overflow-hidden">
-          <div className="flex items-center justify-between shrink-0">
+        <div style={{ height: `${100 - topHeightPercent}%` }} className="flex flex-col gap-2 flex-1 min-h-[120px] overflow-y-auto">
+          <div className="flex flex-wrap items-center justify-between shrink-0 gap-1">
             <span className="text-sm font-medium">
               Internal note <span className="font-normal text-muted-foreground">(not sent to the customer)</span>
             </span>
-            {internalNoteContent && (
-              <Button variant="outline" onClick={() => onCopy('note')}>
+            {note && (
+              <Button variant="outline" disabled={running} onClick={() => onCopy('note')}>
                 {copiedType === 'note' ? <Check /> : <Copy />}
                 {copiedType === 'note' ? 'Copied' : 'Copy note'}
               </Button>
             )}
           </div>
           <Textarea
-            value={internalNoteContent}
-            onChange={(e) => onChangeSelectedText(joinInternalNote(emailContent, e.target.value))}
+            value={note.slice(INTERNAL_NOTE_MARKER.length).replace(/^\r?\n/, '')}
+            readOnly={running}
+            onChange={(e) => onChangeSelectedText(joinInternalNote(email, e.target.value))}
             aria-label="Internal note"
-            placeholder={`${INTERNAL_NOTE_MARKER}\n${internalNoteTemplateOf(getSavedSettings())}`}
-            className="flex-1 min-h-0 resize-none p-3 font-mono leading-relaxed bg-muted shadow-none"
+            placeholder={internalNoteTemplate}
+            className="flex-1 min-h-16 resize-none p-3 font-mono leading-relaxed bg-muted shadow-none"
           />
         </div>
 
         <div className="pt-3 flex flex-wrap items-center gap-2 shrink-0">
           {onTransferToFactChecker && (
-            <Button variant="outline" onClick={() => onTransferToFactChecker(emailContent || outputEmail, true)}>
+            <Button variant="outline" disabled={running || !email.trim()} onClick={() => onTransferToFactChecker(email.trim(), true)}>
               <ShieldCheck />
               Fact-check
             </Button>
           )}
           {onTransferToDraftRewriter && (
-            <Button variant="outline" onClick={() => onTransferToDraftRewriter(emailContent || outputEmail)}>
+            <Button variant="outline" disabled={running || !email.trim()} onClick={() => onTransferToDraftRewriter(email.trim())}>
               <Wand2 />
               Edit in Rewriter
             </Button>
           )}
-          {internalNoteContent && (
-            <Button variant="ghost" className="ml-auto" onClick={() => onCopy('full')}>
+          {note && (
+            <Button variant="ghost" className="ml-auto" disabled={running} onClick={() => onCopy('full')}>
               {copiedType === 'full' ? <Check /> : <Copy />}
               Copy email and note
             </Button>
@@ -153,16 +174,12 @@ export const OutputPanel = forwardRef<HTMLDivElement, OutputPanelProps>(function
         </div>
       </div>
     );
-  } else if (isGenerating) {
-    body = <AIAnalyzingIndicator title="Writing your replies" subtitle="Three versions and an internal note. They appear here as they're written." />;
+  } else if (running) {
+    body = <AIAnalyzingIndicator title="Writing your reply" subtitle="The email and internal note will appear as they're written." />;
+  } else if (started) {
+    body = <EmptyState icon={Mail} title="No reply for this length" description="Try this length again or choose another version." />;
   } else {
-    body = (
-      <EmptyState
-        icon={Mail}
-        title="Your replies will appear here"
-        description="Add your notes, then generate. You'll get a direct, a balanced, and an empathetic version."
-      />
-    );
+    body = <EmptyState icon={Mail} title="Your replies will appear here" description="Add your notes to compare concise, default and extended replies." />;
   }
 
   return (
@@ -173,25 +190,23 @@ export const OutputPanel = forwardRef<HTMLDivElement, OutputPanelProps>(function
     >
       <div className="px-3 py-2 border-b border-border flex flex-wrap items-center justify-between gap-2 shrink-0">
         <Segmented
-          aria-label="Reply version"
+          aria-label="Reply length"
           value={selectedVariantId}
-          onChange={(id) => {
-            onSelectVariant(id);
-            onCompareModeChange(false);
-          }}
+          onChange={choose}
           options={QUICK_VARIANTS_CONFIG.map((v) => ({
             value: v.id,
             title: v.tagline,
             label: (
               <>
                 {v.badge}
-                {streamingVariants[v.id] && <Loader2 className="size-3 animate-spin" />}
+                {replies[v.id].status === 'running' && <Loader2 className="size-3 animate-spin" aria-label="Writing" />}
+                {replies[v.id].error && <AlertCircle className="size-3 text-danger" aria-label="Failed" />}
               </>
             ),
           }))}
         />
         <div className="flex items-center gap-1 ml-auto">
-          {hasAnyVariantContent && (
+          {started && (
             <Button variant="ghost" onClick={() => onCompareModeChange(!isCompareMode)} aria-pressed={isCompareMode}>
               {isCompareMode ? <LayoutList /> : <Columns />}
               {isCompareMode ? 'Back to editor' : 'Compare all'}
@@ -199,57 +214,51 @@ export const OutputPanel = forwardRef<HTMLDivElement, OutputPanelProps>(function
           )}
           <MinimizeButton />
         </div>
+        {started && !canRegenerate && <p className="w-full text-xs text-muted-foreground">Inputs changed. Generate all replies to use the new settings and notes.</p>}
+        {started && !isCompareMode && (
+          <div className="w-full">
+            <ReplyStatus reply={selected} email={email} onGenerate={() => onRegenerate(selectedVariantId)} enabled={canRegenerate} />
+          </div>
+        )}
       </div>
-
       <div className="flex-1 flex flex-col min-h-0 overflow-hidden">{body}</div>
     </div>
   );
 });
 
-interface CompareViewProps {
-  variantTexts: VariantTexts;
-  streamingVariants: Record<QuickVariantId, boolean>;
-  selectedVariantId: QuickVariantId;
+function CompareView({ replies, selectedVariantId, onChoose, canRegenerate, onRegenerate }: VariantControls & {
   onChoose: (id: QuickVariantId) => void;
-}
-
-function CompareView({ variantTexts, streamingVariants, selectedVariantId, onChoose }: CompareViewProps) {
+}) {
+  const { copy } = useCopyFeedback();
   return (
     <div className="flex-1 p-3 overflow-y-auto">
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 h-full min-h-[480px]">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] auto-rows-[minmax(22rem,1fr)] gap-3 h-full">
         {QUICK_VARIANTS_CONFIG.map((v) => {
-          const { email, note } = splitInternalNote(variantTexts[v.id] || '');
+          const reply = replies[v.id];
+          const { email, note } = splitInternalNote(reply.text);
+          const running = reply.status === 'running';
           return (
             <div
               key={v.id}
-              className={`flex flex-col border rounded-lg overflow-hidden ${selectedVariantId === v.id ? 'border-brand' : 'border-border'}`}
+              className={`flex flex-col border rounded-lg overflow-y-auto ${selectedVariantId === v.id ? 'border-brand' : 'border-border'}`}
             >
-              <div className="p-3 border-b border-border shrink-0">
+              <div className="p-3 border-b border-border space-y-1 shrink-0">
                 <p className="text-sm font-medium">{v.badge}</p>
                 <p className="text-xs text-muted-foreground">{v.tagline}</p>
+                <ReplyStatus reply={reply} email={email} onGenerate={() => onRegenerate(v.id)} enabled={canRegenerate} />
               </div>
-              <div className="flex-1 p-3 overflow-y-auto text-sm whitespace-pre-wrap leading-relaxed min-h-[160px]">
-                {email ? (
-                  renderTextWithLinks(email)
-                ) : (
-                  <span className="text-muted-foreground">{streamingVariants[v.id] ? 'Writing…' : 'Nothing generated yet.'}</span>
-                )}
+              <div className="flex-1 p-3 overflow-y-auto text-sm whitespace-pre-wrap leading-relaxed min-h-20 break-words">
+                {email ? renderTextWithLinks(email) : !running && <span className="text-muted-foreground">No reply yet.</span>}
               </div>
               {note && (
-                <div className="p-3 bg-muted text-xs border-t border-border max-h-[140px] overflow-y-auto whitespace-pre-wrap">{note}</div>
+                <div className="p-3 bg-muted text-xs border-t border-border max-h-28 overflow-y-auto whitespace-pre-wrap">{note}</div>
               )}
-              <div className="p-2 border-t border-border flex items-center gap-2 shrink-0">
-                <Button className="flex-1" variant="outline" onClick={() => onChoose(v.id)} disabled={!email}>
+              <DraftReviewNotice review={reply.review} />
+              <div className="p-2 border-t border-border flex flex-wrap items-center gap-2 shrink-0">
+                <Button className="flex-1" variant="outline" onClick={() => onChoose(v.id)} disabled={!email || running}>
                   Use this
                 </Button>
-                <Button
-                  variant="ghost"
-                  disabled={!email}
-                  onClick={() => {
-                    navigator.clipboard.writeText(email);
-                    toast.success('Email copied');
-                  }}
-                >
+                <Button variant="ghost" disabled={!email.trim() || running} onClick={() => copy(email.trim(), 'Email copied')}>
                   <Copy />
                   Copy
                 </Button>

@@ -31,7 +31,14 @@ export function encodeProductsHeader(products: Product[]): string {
     docsUrl: (docsUrl || '').trim().slice(0, 300),
     description: (description || '').trim().slice(0, 300),
   }));
-  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  // Base64 can exceed the web server's header limit, especially for CJK descriptions.
+  const encoder = new TextEncoder();
+  let bytes = encoder.encode(JSON.stringify(payload));
+  for (const field of ['description', 'docsUrl'] as const) {
+    if (bytes.length <= 8_000) break;
+    for (const item of payload) item[field] = '';
+    bytes = encoder.encode(JSON.stringify(payload));
+  }
   let bin = '';
   bytes.forEach((b) => (bin += String.fromCharCode(b)));
   return btoa(bin);

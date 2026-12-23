@@ -24,8 +24,9 @@ export function setApiKey(key: string) {
     const trimmed = key.trim();
     if (trimmed) localStorage.setItem(STORAGE_KEY, trimmed);
     else localStorage.removeItem(STORAGE_KEY);
-  } catch (_) {}
+  } catch { return false; }
   window.dispatchEvent(new Event(CHANGE_EVENT));
+  return true;
 }
 
 export function onApiKeyChange(listener: () => void): () => void {
@@ -44,14 +45,19 @@ export function maskApiKey(key: string): string {
  * and the products and team name from Settings so the server can give the AI that context.
  */
 export function apiFetch(input: string, init: RequestInit = {}, keyOverride?: string): Promise<Response> {
+  if (!/^\/api\/gemini\/[a-z0-9/-]+$/.test(input)) throw new Error('Invalid API path.');
+  // The local writing detector needs only the draft. Never forward app headers on redirects.
+  const request = { ...init, redirect: 'error' as const };
+  if (input === '/api/gemini/ai-writing-check') return fetch(input, request);
   const headers = new Headers(init.headers);
   const key = keyOverride ?? getApiKey();
   if (key) headers.set(HEADER, key);
+  if (input === '/api/gemini/verify-key') return fetch(input, { ...request, headers });
   const products = getSavedProducts();
   if (products.length) headers.set(PRODUCTS_HEADER, encodeProductsHeader(products));
   const team = encodeTeamHeader();
   if (team) headers.set(TEAM_HEADER, team);
-  return fetch(input, { ...init, headers });
+  return fetch(input, { ...request, headers });
 }
 
 /** Does the server have its own GEMINI_API_KEY configured? */
@@ -72,7 +78,7 @@ export async function verifyApiKey(key?: string): Promise<{ ok: boolean; error?:
     const data = await res.json().catch(() => ({}));
     return res.ok && data.ok ? { ok: true } : { ok: false, error: data.error || `HTTP ${res.status}` };
   } catch (e: any) {
-    return { ok: false, error: isNetworkError(e) ? SERVER_UNREACHABLE : e?.message || String(e) };
+    return { ok: false, error: isNetworkError(e) ? SERVER_UNREACHABLE : 'Could not verify your key. Check the key and try again.' };
   }
 }
 

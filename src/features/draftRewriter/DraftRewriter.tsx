@@ -1,14 +1,16 @@
 import { MINIMIZED_PANEL_KEYS, PanelPair } from '@/src/components/PanelPair';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { DEFAULT_MODEL } from '@/src/lib/models';
 import { teamNameOf } from '@/src/lib/customization';
-import { analyzeDraftForRewrite, rewriteDraftStream, type DraftAnalysisResult, type DraftReview } from '@/src/lib/gemini';
+import { useDraftSkills } from './skills/useDraftSkills';
+import { rewriteNotes } from './skills/library';
+import { useRewrite } from './useRewrite';
 import { usePersistentState, type StorageCodec } from '@/src/hooks/usePersistentState';
 import { useMinWidth } from '@/src/hooks/useMediaQuery';
 import type { UserSettings } from '@/src/types';
-import { CASE_PRESETS, CLIENT_PERSONAS, presetMatching, sampleDraft, wordCount, type CasePresetItem } from './data';
-import type { AssessmentTab, ResizerKey, ResizerProps, ViewMode } from './types';
+import { CASE_PRESETS, presetMatching, sampleDraft, wordCount, type CasePresetItem } from './data';
+import type { ResizerKey, ResizerProps } from './types';
 import { PanelResizer } from './PanelResizer';
 import { RewriterHeader } from './RewriterHeader';
 import { ComparisonView } from './ComparisonView';
@@ -23,6 +25,7 @@ export type { CasePresetItem, ClientPersonaOption } from './data';
 interface DraftRewriterProps {
   selectedModel?: string;
   userSettings?: UserSettings;
+  onTransferToFactChecker: (text: string, autoRun?: boolean) => void;
 }
 
 const STORAGE = {
@@ -49,7 +52,11 @@ const rangeCodec = (min: number, max: number): StorageCodec<number> => ({
 const panelWidthCodec = rangeCodec(260, 700);
 const splitCodec = rangeCodec(20, 80);
 
-export function DraftRewriter({ selectedModel = DEFAULT_MODEL, userSettings }: DraftRewriterProps) {
+function initialTone(value?: number) {
+  return Number.isFinite(value) && value >= 0 && value <= 100 ? value : 50;
+}
+
+export function DraftRewriter({ selectedModel = DEFAULT_MODEL, userSettings, onTransferToFactChecker }: DraftRewriterProps) {
   // --- Draft & notes (saved) ---
   const [draftText, setDraftText] = usePersistentState(STORAGE.draft, '');
   const [comments, setComments] = usePersistentState(STORAGE.comments, '');
@@ -63,8 +70,10 @@ export function DraftRewriter({ selectedModel = DEFAULT_MODEL, userSettings }: D
   // Pick up a draft written by another tab or another tool (e.g. "Import to Rewriter")
   useEffect(() => {
     const syncFromStorage = () => {
-      const stored = localStorage.getItem(STORAGE.draft);
-      if (stored !== null && stored !== draftText) setDraftText(stored);
+      try {
+        const stored = localStorage.getItem(STORAGE.draft);
+        if (stored !== null && stored !== draftText) setDraftText(stored);
+      } catch { /* Storage may be unavailable in private browsing. */ }
     };
     window.addEventListener('storage', syncFromStorage);
     window.addEventListener('focus', syncFromStorage);
@@ -140,10 +149,10 @@ export function DraftRewriter({ selectedModel = DEFAULT_MODEL, userSettings }: D
   };
 
   // --- Stance: preset and sliders ---
-  const [activePresetId, setActivePresetId] = useState<string | null>('balanced');
+  const [clarityScore, setClarityScore] = useState(() => initialTone(userSettings?.defaultDirectness));
+  const [toneScore, setToneScore] = useState(() => initialTone(userSettings?.defaultEmpathy));
+  const [activePresetId, setActivePresetId] = useState<string | null>(() => presetMatching(clarityScore, toneScore, 50)?.id ?? null);
   const activePreset = useMemo(() => CASE_PRESETS.find((p) => p.id === activePresetId) || null, [activePresetId]);
-  const [clarityScore, setClarityScore] = useState(50);
-  const [toneScore, setToneScore] = useState(50);
   const [liabilityScore, setLiabilityScore] = useState(50);
   const [reorderForFlow, setReorderForFlow] = useState(true);
 
@@ -175,167 +184,77 @@ export function DraftRewriter({ selectedModel = DEFAULT_MODEL, userSettings }: D
     });
   };
 
-  // --- Client assessment ---
-  const [selectedClientPersonaId, setSelectedClientPersonaId] = useState('tech_lead');
-  const activeClientPersona = CLIENT_PERSONAS.find((p) => p.id === selectedClientPersonaId) || CLIENT_PERSONAS[0];
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [analysisResult, setAnalysisResult] = useState<DraftAnalysisResult | null>(null);
-  const [selectedSuggestions, setSelectedSuggestions] = useState<string[]>([]);
-  const [assessmentTab, setAssessmentTab] = useState<AssessmentTab>('client');
-
-  const handleAnalyzeDraft = useCallback(
-    async (textToAnalyze?: string, personaRole?: string) => {
-      const targetText = textToAnalyze || draftText;
-      if (!targetText.trim()) {
-        toast.error('Please enter or paste a draft to analyze.');
-        return;
-      }
-      setIsAnalyzing(true);
-      try {
-        const result = await analyzeDraftForRewrite(targetText, selectedModel, personaRole || activeClientPersona.roleDescription);
-        setAnalysisResult(result);
-        setSelectedSuggestions([]); // the user picks suggestions explicitly
-        setAssessmentTab('client');
-        // Start the sliders from the draft's detected stance
-        setClarityScore(result.clarityScore);
-        setToneScore(result.toneScore);
-        setActivePresetId(presetMatching(result.clarityScore, result.toneScore)?.id ?? null);
-      } catch (error) {
-        console.error('Draft analysis error:', error);
-        toast.error('Failed to analyze draft. Please try again.');
-      } finally {
-        setIsAnalyzing(false);
-      }
-    },
-    [draftText, selectedModel, activeClientPersona]
-  );
-
-  /** Adds one client requirement to the revision notes. */
-  const handleAddDirectiveFromClient = (text: string, prefix = '') => {
-    const formatted = prefix ? `- [Client Needs] ${prefix}: ${text}` : `- [Client Needs] ${text}`;
-    setComments((prev) => {
-      if (prev.includes(text)) {
-        toast.info('Already in your notes');
-        return prev;
-      }
-      toast.success('Added to notes');
-      return prev.trim() ? `${prev.trim()}\n${formatted}` : formatted;
-    });
-  };
-
-  /** Adds every include / exclude / missing item from the client assessment to the notes. */
-  const handleApplyAllClientFeedback = () => {
-    if (!analysisResult?.clientPersona) return;
-    const { wantsIncluded, wantsExcluded, missingElements } = analysisResult.clientPersona;
-    const itemsToAdd = [
-      ...(wantsIncluded || []).map((item) => `- [Client Needs] Include in draft: ${item}`),
-      ...(wantsExcluded || []).map((item) => `- [Client Needs] Exclude / tone down: ${item}`),
-      ...(missingElements || []).map((item) => `- [Client Needs] Address missing gap: ${item}`),
-    ];
-    if (itemsToAdd.length === 0) {
-      toast.info('No requests to add');
-      return;
-    }
-    setComments((prev) => {
-      const existing = prev.trim();
-      const fresh = itemsToAdd.filter((d) => !existing.includes(d));
-      if (fresh.length === 0) {
-        toast.info('Already in your notes');
-        return prev;
-      }
-      toast.success(`Added ${fresh.length} requests to notes`);
-      return existing ? `${existing}\n${fresh.join('\n')}` : fresh.join('\n');
-    });
-  };
-
-  // --- Rewrite ---
-  const [isRewriting, setIsRewriting] = useState(false);
-  const [rewrittenText, setRewrittenText] = useState('');
-  const [rewriteReview, setRewriteReview] = useState<DraftReview | null>(null);
-  const [isEditingRewritten, setIsEditingRewritten] = useState(false);
-  const [editedRewrittenText, setEditedRewrittenText] = useState('');
-  const [activeViewMode, setActiveViewMode] = useState<ViewMode>('split');
-
+  const checks = useDraftSkills(draftText, selectedModel, userSettings);
+  const rewrite = useRewrite(draftText, selectedModel);
   const originalWordCount = wordCount(draftText);
-  const rewrittenWordCount = wordCount(isEditingRewritten ? editedRewrittenText : rewrittenText);
-  const wordDifference =
-    originalWordCount && rewrittenWordCount ? Math.round(((rewrittenWordCount - originalWordCount) / originalWordCount) * 100) : 0;
+  const rewrittenWordCount = wordCount(rewrite.text);
+  const wordDifference = originalWordCount && rewrittenWordCount
+    ? Math.round(((rewrittenWordCount - originalWordCount) / originalWordCount) * 100) : 0;
 
-  const handleRewrite = async () => {
-    if (!draftText.trim()) {
-      toast.error('Add a draft first');
-      return;
-    }
-    setIsRewriting(true);
-    setRewrittenText('');
-    setRewriteReview(null);
-    setIsEditingRewritten(false);
-    setActiveViewMode('split');
+  function addNotes(...notes: string[]) {
+    const lines = [...new Set(notes.map((note) => `- ${note}`))].filter((line) => !comments.includes(line));
+    if (!lines.length) return toast.info('Already in your notes');
+    setComments([comments.trim(), ...lines].filter(Boolean).join('\n'));
+    toast.success('Added to notes');
+  }
+
+  function handleApplyAllClientFeedback() {
+    const persona = checks.review?.clientPersona;
+    if (!persona) return;
+    addNotes(
+      ...persona.wantsIncluded.map((item) => `Include in draft: ${item}`),
+      ...persona.wantsExcluded.map((item) => `Exclude or tone down: ${item}`),
+      ...persona.missingElements.map((item) => `Clarify missing gap: ${item}`),
+    );
+  }
+
+  function startRewrite(background = false) {
+    return rewrite.start({
+      clarityScore, toneScore, liabilityScore, reorderForFlow,
+      selectedSuggestions: checks.suggestions,
+      userComments: rewriteNotes(comments, checks.library),
+      detectedLanguage: checks.review?.detectedLanguage || 'AUTO',
+      casePresetDirective: activePreset?.directive ?? '',
+    }, background);
+  }
+
+  const canRun = !!draftText.trim() && !checks.selectedBusy && !(checks.library.parallelRewrite && rewrite.running);
+  function runSelected() {
+    if (!canRun) return;
+    checks.selected.forEach((skill) => checks.run(skill));
+    if (checks.library.parallelRewrite) startRewrite(true);
+  }
+
+  function handleApplyAsNewBase() {
+    if (!rewrite.text.trim() || rewrite.running) return;
+    setDraftText(rewrite.text);
+    rewrite.reset();
+  }
+
+  function handleClearDraft() {
+    if (draftText.trim() && window.confirm('Clear current draft text?')) setDraftText('');
+  }
+
+  async function handleCopy(text: string) {
     try {
-      await rewriteDraftStream(
-        {
-          draftText,
-          clarityScore,
-          toneScore,
-          liabilityScore,
-          reorderForFlow,
-          selectedSuggestions,
-          userComments: comments,
-          detectedLanguage: analysisResult?.detectedLanguage || 'AUTO',
-          model: selectedModel,
-          casePresetDirective: activePreset ? activePreset.directive : '',
-        },
-        setRewrittenText,
-        setRewriteReview
-      );
-    } catch (error) {
-      console.error('Rewrite error:', error);
-      toast.error('Failed to rewrite draft. Please try again.');
-    } finally {
-      setIsRewriting(false);
+      await navigator.clipboard.writeText(text);
+      toast.success('Copied');
+    } catch {
+      toast.error('Could not copy. Select the text to copy it manually.');
     }
-  };
+  }
 
-  const handleApplyAsNewBase = () => {
-    setDraftText(isEditingRewritten ? editedRewrittenText : rewrittenText);
-    setRewrittenText('');
-    setIsEditingRewritten(false);
-    setAnalysisResult(null);
-    setSelectedSuggestions([]);
-    setActiveViewMode('editor');
-  };
-
-  const handleLoadSample = () => {
-    const sample = sampleDraft(teamNameOf(userSettings));
-    setDraftText(sample);
-    handleAnalyzeDraft(sample);
-  };
-
-  const handleClearDraft = () => {
-    if (!draftText.trim()) return;
-    if (window.confirm('Clear current draft text?')) {
-      setDraftText('');
-      setRewrittenText('');
-      setAnalysisResult(null);
-      setSelectedSuggestions([]);
-    }
-  };
-
-  const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
-    toast.success('Copied');
-  };
-
-  const showComparison = (rewrittenText || isRewriting) && activeViewMode === 'split';
-
+  const factText = rewrite.show ? rewrite.text : draftText;
   return (
-    <div className="flex-1 flex flex-col h-full min-h-0 w-full bg-transparent text-zinc-900 dark:text-zinc-100 overflow-hidden">
+    <div className="flex-1 flex flex-col h-full min-h-0 w-full bg-transparent text-foreground overflow-hidden">
       <RewriterHeader
         draftText={draftText}
         handleClearDraft={handleClearDraft}
-        handleLoadSample={handleLoadSample}
-        isAnalyzing={isAnalyzing}
-        isRewriting={isRewriting}
+        handleLoadSample={() => setDraftText(sampleDraft(teamNameOf(userSettings)))}
+        comparing={rewrite.show}
+        onFactCheck={factText.trim() ? () => onTransferToFactChecker(factText, true) : undefined}
+        isAnalyzing={checks.busy}
+        isRewriting={rewrite.running}
       />
 
       <div
@@ -344,27 +263,23 @@ export function DraftRewriter({ selectedModel = DEFAULT_MODEL, userSettings }: D
       >
         {/* Workspace: editor + assessment, or the before/after comparison */}
         <div className="md:flex-1 min-w-0 flex flex-col md:h-full shrink-0 md:shrink md:overflow-hidden">
-          {showComparison ? (
+          {rewrite.show ? (
             <ComparisonView
               comparisonRef={comparisonRef}
               comparisonSplit={comparisonSplit}
               draftText={draftText}
-              editedRewrittenText={editedRewrittenText}
               handleApplyAsNewBase={handleApplyAsNewBase}
               handleCopy={handleCopy}
-              isEditingRewritten={isEditingRewritten}
               isLargeScreen={isLargeScreen}
-              isRewriting={isRewriting}
+              isRewriting={rewrite.running}
               originalWordCount={originalWordCount}
               resizer={resizer('comparison')}
-              rewrittenText={rewrittenText}
-              review={rewriteReview}
+              rewrittenText={rewrite.text}
+              review={rewrite.review}
               rewrittenWordCount={rewrittenWordCount}
               selectedModel={selectedModel}
-              setActiveViewMode={setActiveViewMode}
-              setEditedRewrittenText={setEditedRewrittenText}
-              setIsEditingRewritten={setIsEditingRewritten}
-              setRewrittenText={setRewrittenText}
+              onBack={() => rewrite.setShow(false)}
+              setRewrittenText={rewrite.setText}
               wordDifference={wordDifference}
             />
           ) : (
@@ -381,34 +296,38 @@ export function DraftRewriter({ selectedModel = DEFAULT_MODEL, userSettings }: D
                   revealOn: draftText,
                   content: (
                     <DraftEditorCard
-                      analysisResult={analysisResult}
                       draftText={draftText}
-                      handleAnalyzeDraft={handleAnalyzeDraft}
-                      isAnalyzing={isAnalyzing}
                       lastSavedTime={lastSavedTime}
                       originalWordCount={originalWordCount}
-                      setAnalysisResult={setAnalysisResult}
                       setDraftText={setDraftText}
+                      onRun={runSelected}
+                      canRun={canRun}
+                      count={checks.selected.length}
+                      running={checks.selectedBusy}
+                      onShowRewrite={rewrite.text || rewrite.running ? () => rewrite.setShow(true) : undefined}
+                      isRewriting={rewrite.running}
                     />
                   ),
                 }}
                 right={{
-                  label: "Customer's view",
-                  revealOn: isAnalyzing,
+                  label: 'Review skills',
+                  revealOn: checks.busy,
                   content: (
                     <AssessmentPanel
-                      analysisResult={analysisResult}
+                      checks={checks}
                       assessmentPanelWidth={assessmentPanelWidth}
-                      assessmentTab={assessmentTab}
                       draftText={draftText}
-                      handleAnalyzeDraft={handleAnalyzeDraft}
-                      isAnalyzing={isAnalyzing}
                       isWideScreen={isWideScreen}
-                      selectedClientPersonaId={selectedClientPersonaId}
-                      setAssessmentTab={setAssessmentTab}
-                      setSelectedClientPersonaId={setSelectedClientPersonaId}
-                      perspectiveProps={{ activeClientPersona, handleAddDirectiveFromClient, handleApplyAllClientFeedback }}
-                      scoresProps={{ selectedSuggestions, setSelectedSuggestions }}
+                      onAddNote={addNotes}
+                      onApply={setDraftText}
+                      onUseStyle={(clarity, tone) => setSliders(clarity, tone, liabilityScore)}
+                      onRun={runSelected}
+                      canRun={canRun}
+                      perspectiveProps={{
+                        activeClientPersona: checks.persona,
+                        handleAddDirectiveFromClient: (text, prefix) => addNotes(prefix ? `${prefix}: ${text}` : text),
+                        handleApplyAllClientFeedback,
+                      }}
                     />
                   ),
                 }}
@@ -421,9 +340,9 @@ export function DraftRewriter({ selectedModel = DEFAULT_MODEL, userSettings }: D
         {isStyleMinimized ? (
           <StyleRail
             draftText={draftText}
-            handleRewrite={handleRewrite}
+            handleRewrite={() => startRewrite()}
             handleToggleStyleMinimized={setIsStyleMinimized}
-            isRewriting={isRewriting}
+            isRewriting={rewrite.running}
           />
         ) : (
           <>
@@ -436,12 +355,12 @@ export function DraftRewriter({ selectedModel = DEFAULT_MODEL, userSettings }: D
               handleClarityChange={(v) => setSliders(v, toneScore, liabilityScore)}
               handleToneChange={(v) => setSliders(clarityScore, v, liabilityScore)}
               handleLiabilityChange={(v) => setSliders(clarityScore, toneScore, v)}
-              handleRewrite={handleRewrite}
+              handleRewrite={() => startRewrite()}
               handleSelectPreset={handleSelectPreset}
               handleToggleStyleMinimized={setIsStyleMinimized}
               isLargeScreen={isLargeScreen}
               isMediumScreen={isMediumScreen}
-              isRewriting={isRewriting}
+              isRewriting={rewrite.running}
               liabilityScore={liabilityScore}
               reorderForFlow={reorderForFlow}
               setComments={setComments}

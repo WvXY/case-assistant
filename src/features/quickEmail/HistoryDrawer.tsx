@@ -1,5 +1,5 @@
 import { Button } from '@/src/components/ui/button';
-import type { QuickGenerationHistoryItem } from './types';
+import { splitInternalNote, type QuickGenerationHistoryItem } from './types';
 
 interface HistoryDrawerProps {
   history: QuickGenerationHistoryItem[];
@@ -40,7 +40,7 @@ export function HistoryDrawer({ history, selectedId, onRestore, onClear }: Histo
                 {item.language !== 'AUTO' && `, ${item.language}`}
               </span>
               <span className="mt-1 block truncate font-medium text-foreground">{item.quickNotes}</span>
-              <span className="mt-0.5 line-clamp-2 text-muted-foreground">{item.outputEmail}</span>
+              <span className="mt-0.5 line-clamp-2 text-muted-foreground">{splitInternalNote(item.outputEmail).email}</span>
             </button>
           ))}
         </div>

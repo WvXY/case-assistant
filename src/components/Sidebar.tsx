@@ -1,11 +1,7 @@
 import { memo } from 'react';
-import {
-  FileCheck, FileStack, Keyboard, MessageSquare, Moon, PanelLeftClose, PanelLeftOpen, Settings, ShieldCheck, Sparkles, Sun, Wand2, Zap,
-  type LucideIcon,
-} from 'lucide-react';
-import { usePersistentState } from '@/src/hooks/usePersistentState';
-
-export type ActiveModuleType = 'quickReply' | 'chatSupport' | 'draftRewriter' | 'settings' | 'closingCase' | 'escalation' | 'factChecker';
+import { Clock, Keyboard, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, type LucideIcon } from 'lucide-react';
+import { WORKSPACE_MODULES, type ActiveModuleType } from '@/src/lib/workspaceNavigation';
+import type { UserSettings } from '@/src/types';
 
 interface SidebarProps {
   activeModule: ActiveModuleType;
@@ -13,32 +9,15 @@ interface SidebarProps {
   isDarkMode: boolean;
   setIsDarkMode: (isDark: boolean) => void;
   onOpenShortcuts: () => void;
+  onSearch: () => void;
+  onConvertTime: () => void;
+  isCollapsed: boolean;
+  onToggleSidebar: () => void;
+  colors: UserSettings['tabColors'];
 }
 
-interface NavItem {
-  id: ActiveModuleType;
-  label: string;
-  Icon: LucideIcon;
-}
-
-const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
-  {
-    title: 'Write',
-    items: [
-      { id: 'quickReply', label: 'Quick Reply', Icon: Zap },
-      { id: 'draftRewriter', label: 'Draft Rewriter', Icon: Wand2 },
-      { id: 'chatSupport', label: 'Chat Support', Icon: MessageSquare },
-    ],
-  },
-  {
-    title: 'Review and close',
-    items: [
-      { id: 'factChecker', label: 'Fact Checker', Icon: ShieldCheck },
-      { id: 'closingCase', label: 'Closing Case', Icon: FileCheck },
-      { id: 'escalation', label: 'Escalation', Icon: FileStack },
-    ],
-  },
-];
+const modKey = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
+const groups = [...new Set(WORKSPACE_MODULES.map(m => m.group))];
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
 
@@ -59,11 +38,11 @@ export const Sidebar = memo(function Sidebar({
   setActiveModule,
   isDarkMode,
   setIsDarkMode,
-  onOpenShortcuts,
+  onOpenShortcuts, onSearch, onConvertTime, isCollapsed, onToggleSidebar, colors,
 }: SidebarProps) {
-  const [isCollapsed, setIsCollapsed] = usePersistentState('tsr_sidebar_collapsed', false);
 
   const utilities: { label: string; Icon: LucideIcon; onClick: () => void; isActive?: boolean }[] = [
+    { label: 'Time converter', Icon: Clock, onClick: onConvertTime },
     { label: 'Shortcuts', Icon: Keyboard, onClick: onOpenShortcuts },
     { label: isDarkMode ? 'Light mode' : 'Dark mode', Icon: isDarkMode ? Sun : Moon, onClick: () => setIsDarkMode(!isDarkMode) },
     { label: 'Settings', Icon: Settings, onClick: () => setActiveModule('settings'), isActive: activeModule === 'settings' },
@@ -74,17 +53,18 @@ export const Sidebar = memo(function Sidebar({
       isActive ? 'bg-brand-soft text-brand font-medium' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
     }`;
 
-  const sidebarButton = (item: { label: string; Icon: LucideIcon; onClick: () => void; isActive?: boolean }) => (
+  const sidebarButton = (item: { color?: string; label: string; Icon: LucideIcon; onClick: () => void; isActive?: boolean }) => (
     <button
       key={item.label}
       type="button"
       onClick={item.onClick}
       aria-current={item.isActive ? 'page' : undefined}
+      data-theme-color={item.color}
       aria-label={item.label}
       title={isCollapsed ? item.label : undefined}
       className={row(item.isActive)}
     >
-      <item.Icon className="size-4 shrink-0" />
+      <item.Icon className={`size-4 shrink-0 ${item.color ? 'text-brand' : ''}`} />
       {!isCollapsed && <span className="truncate">{item.label}</span>}
     </button>
   );
@@ -97,12 +77,19 @@ export const Sidebar = memo(function Sidebar({
           {!isCollapsed && <span className="text-sm font-semibold tracking-tight truncate">Case Assistant</span>}
         </div>
 
+        <div className="px-2 pb-1">
+          <button type="button" onClick={onSearch} aria-label="Command palette" title="Command palette (Ctrl/⌘ K)"
+            className={`${row()} bg-muted border border-border`}>
+            <Search className="size-4 shrink-0" />
+            {!isCollapsed && <>Search<kbd className="ml-auto text-[11px] font-sans">{modKey} K</kbd></>}
+          </button>
+        </div>
         <nav aria-label="Tools" className="flex-1 min-h-0 overflow-y-auto px-2 py-2 space-y-4 in-data-[layout-mode=compact]:space-y-3">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.title} className="space-y-0.5">
-              {!isCollapsed && <p className="px-2.5 pb-1 in-data-[layout-mode=compact]:pb-0.5 text-[12px] font-medium text-muted-foreground">{group.title}</p>}
-              {group.items.map(({ id, label, Icon }) =>
-                sidebarButton({ label, Icon, onClick: () => setActiveModule(id), isActive: activeModule === id })
+          {groups.map((group) => (
+            <div key={group} className="space-y-0.5">
+              {!isCollapsed && <p className="px-2.5 pb-1 in-data-[layout-mode=compact]:pb-0.5 text-[12px] font-medium text-muted-foreground">{group}</p>}
+              {WORKSPACE_MODULES.filter(tool => tool.group === group).map(({ id, label, Icon }) =>
+                sidebarButton({ label, Icon, color: colors?.[id], onClick: () => setActiveModule(id), isActive: activeModule === id })
               )}
             </div>
           ))}
@@ -113,19 +100,19 @@ export const Sidebar = memo(function Sidebar({
           {sidebarButton({
             label: isCollapsed ? 'Expand sidebar' : 'Collapse',
             Icon: isCollapsed ? PanelLeftOpen : PanelLeftClose,
-            onClick: () => setIsCollapsed(!isCollapsed),
+            onClick: onToggleSidebar,
           })}
         </div>
       </aside>
 
       <header className="md:hidden shrink-0 bg-card border-b border-border">
         <div className="h-12 px-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <BrandMark />
-            <span className="text-sm font-semibold tracking-tight">Case Assistant</span>
+            <span className="text-sm font-semibold tracking-tight truncate">Case Assistant</span>
           </div>
           <div className="flex items-center">
-            {utilities.map(({ label, Icon, onClick, isActive }) => (
+            {[{ label: 'Command palette', Icon: Search, onClick: onSearch, isActive: false }, ...utilities].map(({ label, Icon, onClick, isActive }) => (
               <button
                 key={label}
                 type="button"
@@ -139,12 +126,13 @@ export const Sidebar = memo(function Sidebar({
           </div>
         </div>
         <nav aria-label="Tools" className="flex gap-1 px-2 pb-2 overflow-x-auto no-scrollbar">
-          {NAV_GROUPS.flatMap((group) => group.items).map(({ id, label }) => (
+          {WORKSPACE_MODULES.map(({ id, label }) => (
             <button
               key={id}
               ref={activeModule === id ? scrollTabIntoView : undefined}
               type="button"
               onClick={() => setActiveModule(id)}
+              data-theme-color={colors?.[id]}
               aria-current={activeModule === id ? 'page' : undefined}
               className={`h-9 px-3 rounded-lg text-sm whitespace-nowrap shrink-0 cursor-pointer ${FOCUS} ${
                 activeModule === id ? 'bg-brand-soft text-brand font-medium' : 'text-muted-foreground'

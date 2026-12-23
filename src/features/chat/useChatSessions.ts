@@ -31,9 +31,7 @@ function loadSessions(): ChatSession[] {
         ];
       }
     }
-  } catch (e) {
-    console.error('Failed to load chat sessions:', e);
-  }
+  } catch { /* Storage may be unavailable or corrupt. */ }
 
   // Starter session
   return [

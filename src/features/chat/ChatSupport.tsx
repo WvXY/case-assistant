@@ -44,12 +44,25 @@ export function ChatSupport({ selectedModel = DEFAULT_MODEL, userSettings }: Cha
   const [customerInput, setCustomerInput] = useState('');
   const [agentGuidance, setAgentGuidance] = useState('');
   const [responseLength, setResponseLength] = useState<ResponseLength>('CONCISE');
-  const [language, setLanguage] = useState<LanguageType>('AUTO');
+  const [language, setLanguage] = useState<LanguageType>(userSettings?.defaultLanguage ?? 'AUTO');
   const [isGenerating, setIsGenerating] = useState(false);
   const [messageChoices, setMessageChoices] = useState<ChatMessageChoice[]>([]);
   const [isLoadingChoices, setIsLoadingChoices] = useState(false);
   const [isChoicesOpen, setIsChoicesOpen] = useState(false);
   const { copied: copiedId, copy } = useCopyFeedback<string>();
+
+  // A late suggestion from a different conversation must never appear in this one.
+  const choicesRun = useRef(0);
+  const currentSession = useRef(activeSessionId);
+  currentSession.current = activeSessionId;
+  useEffect(() => {
+    choicesRun.current++;
+    setMessageChoices([]);
+    setIsChoicesOpen(false);
+    setIsLoadingChoices(false);
+    setCustomerInput('');
+    setAgentGuidance('');
+  }, [activeSessionId]);
 
   const composerRef = useRef<ComposerHandle>(null);
   const focusCustomerInput = () => composerRef.current?.focusCustomerInput();
@@ -179,8 +192,8 @@ export function ChatSupport({ selectedModel = DEFAULT_MODEL, userSettings }: Cha
       });
       return true;
     } catch (err) {
-      // Drop the placeholder if nothing streamed
-      updateActiveMessages((prev) => prev.filter((m) => m.id !== placeholder.id || m.text.trim() !== ''));
+      // A truncated preview must not become a completed agent message in later prompts.
+      updateActiveMessages((prev) => prev.filter((m) => m.id !== placeholder.id));
       throw err;
     } finally {
       setIsGenerating(false);
@@ -188,6 +201,7 @@ export function ChatSupport({ selectedModel = DEFAULT_MODEL, userSettings }: Cha
   };
 
   const handleGenerateReply = async (customNotes?: string, customDirective?: string) => {
+    if (isGenerating || isLoadingChoices) return;
     const notes = customNotes !== undefined ? customNotes : agentGuidance.trim();
     if (!customerInput.trim() && messages.length === 0 && !notes) {
       toast.info("Paste the customer's message first");
@@ -198,9 +212,8 @@ export function ChatSupport({ selectedModel = DEFAULT_MODEL, userSettings }: Cha
     const history = takeDialogueWithCustomerInput();
     try {
       await streamAgentReply(history, { agentNotes: notes, responseLength, customStyleDirective: customDirective });
-      setAgentGuidance('');
+      if (activeSessionId === currentSession.current) setAgentGuidance(prev => prev === agentGuidance ? '' : prev);
     } catch (err: any) {
-      console.error('Chat generation failed:', err);
       toast.error(err.message || 'Failed to generate reply. Please retry.');
     }
   };
@@ -210,7 +223,7 @@ export function ChatSupport({ selectedModel = DEFAULT_MODEL, userSettings }: Cha
   generateRef.current = handleGenerateReply;
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      if (!e.defaultPrevented && !document.querySelector('[role=dialog]') && (e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
         generateRef.current();
       }
@@ -237,6 +250,7 @@ export function ChatSupport({ selectedModel = DEFAULT_MODEL, userSettings }: Cha
   };
 
   const handleGenerateChoices = async () => {
+    if (isGenerating || isLoadingChoices) return;
     const rawCustomerText = customerInput.trim();
     const notes = agentGuidance.trim();
     if (!rawCustomerText && messages.length === 0 && !notes) {
@@ -245,6 +259,8 @@ export function ChatSupport({ selectedModel = DEFAULT_MODEL, userSettings }: Cha
       return;
     }
 
+    const run = ++choicesRun.current;
+    setMessageChoices([]);
     setIsLoadingChoices(true);
     setIsChoicesOpen(true);
     try {
@@ -258,12 +274,12 @@ export function ChatSupport({ selectedModel = DEFAULT_MODEL, userSettings }: Cha
         userNamesByLanguage: userSettings?.names,
         model,
       });
-      setMessageChoices(choices);
+      if (choicesRun.current === run) setMessageChoices(choices);
     } catch (err: any) {
-      console.error('[ChatSupport] Error generating choices:', err);
+      if (choicesRun.current !== run) return;
       toast.error(`Failed to generate choices: ${err?.message || String(err)}`);
     } finally {
-      setIsLoadingChoices(false);
+      if (choicesRun.current === run) setIsLoadingChoices(false);
     }
   };
 
@@ -310,8 +326,7 @@ export function ChatSupport({ selectedModel = DEFAULT_MODEL, userSettings }: Cha
     const formatted = messages
       .map((m) => `[${formatTime(m.timestamp)}] ${m.role === 'customer' ? 'Customer' : agentName}:\n${cleanEmailMarkdown(m.text)}\n`)
       .join('\n');
-    navigator.clipboard.writeText(formatted);
-    toast.success('Transcript copied');
+    copy(formatted, 'Transcript copied', 'transcript');
   };
 
   return (
@@ -339,6 +354,9 @@ export function ChatSupport({ selectedModel = DEFAULT_MODEL, userSettings }: Cha
           setLanguage={setLanguage}
           onCopyTranscript={handleCopyFullTranscript}
           onClearMessages={() => {
+            choicesRun.current++;
+            setIsChoicesOpen(false);
+            setIsLoadingChoices(false);
             updateActiveMessages(() => []);
           }}
         />

@@ -1,30 +1,23 @@
+import { Loader2, ListChecks } from 'lucide-react';
 import { MinimizeButton } from '@/src/components/PanelPair';
-import type { DraftAnalysisResult } from '@/src/lib/gemini';
-import { Loader2, UserCheck } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
 import { RichChatInput } from '@/src/components/RichChatInput';
 
 interface DraftEditorCardProps {
-  analysisResult: DraftAnalysisResult | null;
   draftText: string;
-  handleAnalyzeDraft: (text?: string, personaRole?: string) => void;
-  isAnalyzing: boolean;
   lastSavedTime: string | null;
   originalWordCount: number;
-  setAnalysisResult: (result: DraftAnalysisResult | null) => void;
   setDraftText: (text: string) => void;
+  onRun: () => void;
+  count: number;
+  running: boolean;
+  canRun: boolean;
+  onShowRewrite?: () => void;
+  isRewriting: boolean;
 }
 
-/** The original draft editor with analyze and save status. */
 export function DraftEditorCard({
-  analysisResult,
-  draftText,
-  handleAnalyzeDraft,
-  isAnalyzing,
-  lastSavedTime,
-  originalWordCount,
-  setAnalysisResult,
-  setDraftText,
+  draftText, lastSavedTime, originalWordCount, setDraftText, onRun, count, running, canRun, onShowRewrite, isRewriting,
 }: DraftEditorCardProps) {
   return (
     <div className="flex-1 min-w-0 xl:min-w-[300px] flex flex-col xl:h-full min-h-[300px] shrink-0 xl:shrink xl:min-h-0 bg-card border border-border rounded-xl shadow-sm overflow-hidden">
@@ -37,15 +30,10 @@ export function DraftEditorCard({
           <MinimizeButton />
         </div>
       </div>
-
-      {/* Editor Container */}
       <div className="rounded-lg flex-1 min-h-0 p-2 sm:p-3 flex flex-col overflow-hidden bg-card">
         <RichChatInput
           value={draftText}
-          onChange={(val) => {
-            setDraftText(val);
-            if (analysisResult) setAnalysisResult(null);
-          }}
+          onChange={setDraftText}
           placeholder="Paste or type the draft you want to improve"
           fontFamily="sans"
           border={true}
@@ -54,11 +42,11 @@ export function DraftEditorCard({
           maxHeight="none"
         />
       </div>
-
-      <div className="p-3 border-t border-border flex items-center justify-end shrink-0">
-        <Button variant="outline" size="lg" onClick={() => handleAnalyzeDraft()} disabled={isAnalyzing || !draftText.trim()}>
-          {isAnalyzing ? <Loader2 className="animate-spin" /> : <UserCheck />}
-          {isAnalyzing ? 'Reviewing…' : 'Review as customer'}
+      <div className="p-3 border-t border-border flex flex-wrap items-center justify-end gap-2 shrink-0">
+        {onShowRewrite && <Button variant="outline" onClick={onShowRewrite}>{isRewriting ? 'View progress' : 'View rewrite'}</Button>}
+        <Button variant="outline" onClick={onRun} disabled={!canRun}>
+          {running ? <Loader2 className="animate-spin" /> : <ListChecks />}
+          {running ? 'Checking…' : `Run ${count} ${count === 1 ? 'check' : 'checks'}`}
         </Button>
       </div>
     </div>

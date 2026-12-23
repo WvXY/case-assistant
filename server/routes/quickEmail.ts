@@ -1,117 +1,83 @@
-import { Router } from "express";
-import { DEFAULT_MODEL } from "../config/models";
-import { teamName } from "../config/branding";
-import { getGeminiClient } from "../geminiClient";
-import { writeSSE } from "../utils/sse";
-import { buildQuickEmailPrompt } from "../prompts/specializedPrompts";
-import { reviewDraft } from "../draftReview";
-import { cleanPlainTextOutput, sseRoute } from "./helpers";
+import { Router } from 'express';
+import { QUICK_VARIANTS_CONFIG, splitQuickReply } from '../../shared/quickReplyVariants';
+import { DEFAULT_MODEL } from '../config/models';
+import { getGeminiClient } from '../geminiClient';
+import { writeSSE } from '../utils/sse';
+import { publicAiError } from '../utils/aiError';
+import { buildQuickEmailPrompt } from '../prompts/specializedPrompts';
+import { reviewDraft } from '../draftReview';
+import { cleanPlainTextOutput, score, sseRoute } from './helpers';
 
 export const quickEmailRouter = Router();
 
-type QuickVariantId = 'DIRECT' | 'BALANCED' | 'EMPATHETIC';
+const languages = ['AUTO', 'EN', 'TC', 'SC', 'JP', 'KR'];
+const textOf = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 
-interface QuickVariantConfig {
-  id: QuickVariantId;
-  label: string;
-  badge: string;
-  tagline: string;
-  directness: number;
-  empathy: number;
-  toneDirective: string;
-}
+// New clients request one length per connection. Keep the original all-in-one
+// request usable, without letting a failed stream end its siblings' response.
+quickEmailRouter.post('/quick-email-variants-stream', sseRoute('Quick replies', async (req, res) => {
+  const body = req.body ?? {};
+  const quickNotes = textOf(body.quickNotes);
+  const previousEmail = textOf(body.previousEmail);
+  const variants = QUICK_VARIANTS_CONFIG.filter(({ id }) => body.variantId === undefined || id === body.variantId);
+  if (!quickNotes || !variants.length) {
+    writeSSE(res, { error: !quickNotes ? 'Add your notes first.' : 'Unknown reply length.' });
+    res.end();
+    return;
+  }
 
-const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(n)));
-
-/**
- * The three versions written side by side. Each shifts the user's directness/empathy
- * sliders in its own direction (clamped to a range) and adds a short brief of its own.
- */
-function quickVariantConfigs(directness: number, empathy: number): QuickVariantConfig[] {
-  return [
-    {
-      id: 'DIRECT',
-      label: 'Direct & Concise',
-      badge: '⚡ Direct',
-      tagline: 'Action-first solution with minimal pleasantries',
-      directness: clamp(directness + 30, 80, 100),
-      empathy: clamp(empathy - 25, 10, 35),
-      toneDirective: 'The shortest version. Open with the answer or fix, then the steps or commands. A one-line greeting, no background the customer does not need to act, no closing pleasantries beyond the sign-off.'
-    },
-    {
-      id: 'BALANCED',
-      label: 'Balanced Professional',
-      badge: '⚖️ Balanced',
-      tagline: 'Standard professional support clarity',
-      directness: clamp(directness, 10, 95),
-      empathy: clamp(empathy, 10, 95),
-      toneDirective: 'The everyday version. Give the answer, enough context for the customer to understand why (the cause, if known), and the next step, in a courteous, plain voice.'
-    },
-    {
-      id: 'EMPATHETIC',
-      label: 'Empathetic & Reassuring',
-      badge: '🤝 Empathetic',
-      tagline: 'Warm, supportive tone acknowledging customer impact',
-      directness: clamp(directness - 25, 15, 45),
-      empathy: clamp(empathy + 30, 75, 100),
-      toneDirective: 'The warmest version. Open by acknowledging the specific impact or urgency the customer described, then explain and give next steps. Reassure through what is concretely being done; offer follow-up only if the engineer\'s notes say there will be one.'
-    }
-  ];
-}
-
-// Quick Email: three tones streamed side by side
-quickEmailRouter.post("/quick-email-variants-stream", sseRoute("Quick email variants stream", async (req, res) => {
   const ai = getGeminiClient(req);
-  const {
-    previousEmail = '',
-    quickNotes = '',
-    userName = teamName(),
-    userNamesByLanguage,
-    directness = 50,
-    empathy = 50,
-    language = 'AUTO',
-    internalNoteTemplate,
-    model = DEFAULT_MODEL
-  } = req.body;
-
-  const variants = quickVariantConfigs(Number(directness) || 50, Number(empathy) || 50);
-
+  const model = textOf(body.model) || DEFAULT_MODEL;
+  const directness = score(body.directness, 50);
+  const empathy = score(body.empathy, 50);
+  const userNamesByLanguage = Object.fromEntries(languages.map((lang) => [lang, textOf(body.userNamesByLanguage?.[lang])]));
   const source = [
-    previousEmail.trim() && `CUSTOMER'S EMAIL:\n${previousEmail.trim()}`,
-    `ENGINEER'S NOTES:\n${quickNotes.trim()}`
-  ].filter(Boolean).join("\n\n");
+    previousEmail && `CUSTOMER'S EMAIL:\n${previousEmail}`,
+    `REPLY NOTES:\n${quickNotes}`,
+  ].filter(Boolean).join('\n\n');
 
-  const results = await Promise.all(variants.map(async (v) => {
-    const prompt = buildQuickEmailPrompt({
-      previousEmail,
-      quickNotes,
-      userName,
-      userNamesByLanguage,
-      directness: v.directness,
-      empathy: v.empathy,
-      language,
-      toneLabel: v.label,
-      toneDirective: v.toneDirective,
-      internalNoteTemplate
-    });
-
-    const responseStream = await ai.models.generateContentStream({ model: model || DEFAULT_MODEL, contents: prompt });
-
-    let fullText = "";
-    for await (const chunk of responseStream) {
-      if (chunk.text) {
-        fullText += chunk.text;
-        writeSSE(res, { variantId: v.id, text: cleanPlainTextOutput(fullText) });
+  const results = await Promise.all(variants.map(async ({ id, label, badge, tagline, lengthDirective }) => {
+    try {
+      const prompt = buildQuickEmailPrompt({
+        previousEmail,
+        quickNotes,
+        userName: textOf(body.userName),
+        userNamesByLanguage,
+        directness,
+        empathy,
+        language: languages.includes(body.language) ? body.language : 'AUTO',
+        // The existing prompt's version block follows the common tone instructions.
+        toneLabel: `Reply length: ${label}`,
+        toneDirective: `${lengthDirective} Apply this only to the customer email. Keep the chosen tone, facts, greeting, signature and internal note format intact.`,
+        internalNoteTemplate: textOf(body.internalNoteTemplate),
+      });
+      const stream = await ai.models.generateContentStream({ model, contents: prompt });
+      let draft = '';
+      for await (const chunk of stream) {
+        if (res.destroyed) return;
+        const reason = chunk.candidates?.[0]?.finishReason;
+        if (reason && reason !== 'STOP' && reason !== 'FINISH_REASON_UNSPECIFIED') throw new Error(reason);
+        if (chunk.text) {
+          draft += chunk.text;
+          writeSSE(res, { variantId: id, text: cleanPlainTextOutput(draft) });
+        }
       }
+      if (res.destroyed) return;
+      // Review the customer email in isolation. The reviewer must not rewrite the note boundary.
+      const { email, note } = splitQuickReply(cleanPlainTextOutput(draft));
+      if (!email.trim()) throw new Error('Empty reply');
+      const reviewed = await reviewDraft(ai, model, source, email);
+      const text = note ? `${reviewed.text.trimEnd()}\n\n${note}` : reviewed.text;
+      const { review } = reviewed;
+      if (res.destroyed) return;
+      writeSSE(res, { variantId: id, text, review });
+      return { id, label, badge, tagline, directness, empathy, fullText: text };
+    } catch (error) {
+      if (!res.destroyed) writeSSE(res, { variantId: id, variantError: publicAiError(error).error });
     }
-
-    const { text, review } = await reviewDraft(ai, model || DEFAULT_MODEL, source, cleanPlainTextOutput(fullText));
-    writeSSE(res, { variantId: v.id, text, review });
-
-    const { toneDirective: _, ...meta } = v;
-    return { ...meta, fullText: text };
   }));
-
-  writeSSE(res, { done: true, variants: results });
-  res.end();
+  if (!res.destroyed) {
+    writeSSE(res, { done: true, variants: results.filter(Boolean) });
+    res.end();
+  }
 }));

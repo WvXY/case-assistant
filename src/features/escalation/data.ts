@@ -3,7 +3,7 @@ export const SAMPLE_RAW_NOTES = `Customer called in with urgent production outag
 Started seeing issues around 2026-10-02 18:30 UTC (which is 11:30 PDT / 03:30 JST next day).
 Spike peaked at 2026-10-02 19:15 UTC.
 Product: Kubernetes Ingress & Load Balancer.
-Account ID: enterprise-payments-prod-991
+Account ID: demo-checkout
 Business impact: Checkout service returning 502 Bad Gateway for ~18% of user transactions, high revenue loss.
 
 Observations & Logs:
@@ -12,7 +12,7 @@ Observations & Logs:
 - Relevant log query: https://logs.example.com/search?q=service%3Dcheckout%20level%3Derror
 - Public documentation consulted: https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/
 - Internal playbook checked: https://wiki.example.com/playbooks/ingress-502-troubleshooting
-- Looked up previous bug: https://tracker.example.com/issues/39201948 (similar keepalive race condition)
+- Looked up previous bug: https://tracker.example.com/issues/123 (similar keepalive race condition)
 
 Lab reproduction:
 - Yes, reproduced in my test cluster by setting the backend timeout to 10s and sending heavy concurrent POST requests while terminating a pod.
