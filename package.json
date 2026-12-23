@@ -8,7 +8,10 @@
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --outfile=dist/server.cjs",
     "start": "NODE_ENV=production node dist/server.cjs",
     "preview": "npm start",
-    "clean": "rm -rf dist",
+    "build:pages": "node scripts/build-pages.mjs",
+    "preview:pages": "npm run build:pages && wrangler pages dev",
+    "deploy:pages": "npm run build:pages && wrangler pages deploy",
+    "clean": "rm -rf dist build",
     "lint": "tsc --noEmit",
     "test": "tsx --test \"{server,shared,src}/**/*.test.ts\"",
     "skills:check": "tsx --test src/skills/portable.test.ts",
@@ -51,6 +54,7 @@
     "vite": "^6.2.0"
   },
   "devDependencies": {
-    "js-yaml": "4.1.1"
+    "js-yaml": "4.1.1",
+    "wrangler": "^4.177.0"
   }
 }

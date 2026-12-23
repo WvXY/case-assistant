@@ -145,7 +145,7 @@ export function ApiKeySettings({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <p className="text-xs text-muted-foreground leading-relaxed">
           Stored only in this browser and sent to this app's server with each AI request. It is not saved on the server.
-          If left empty, the server's <code className="font-mono">GEMINI_API_KEY</code> is used when configured.
+          {serverHasKey && <> If left empty, the server's <code className="font-mono">GEMINI_API_KEY</code> is used.</>}
         </p>
       )}
     </div>

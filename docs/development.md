@@ -23,8 +23,10 @@ npm run lint
 ## Project layout
 
 ```text
-├── server.ts                 # Express entry: /api/health, /api/gemini/*, and the frontend
+├── server.ts                 # Node entry: the API and the frontend
+├── cloudflare/worker.ts      # Cloudflare Pages entry: the API only
 ├── server/
+│   ├── app.ts                # Express app: /api/health and /api/gemini/*
 │   ├── config/               # Default team name, timezone, and model (from env)
 │   ├── routes/               # One router per module, combined in routes/index.ts
 │   ├── prompts/              # Prompt builders; commonDirectives.ts holds shared writing rules

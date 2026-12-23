@@ -17,3 +17,7 @@ firebase*.json
 
 # Local Claude Code config
 .claude/
+
+# Cloudflare local state and secrets
+.wrangler/
+.dev.vars*

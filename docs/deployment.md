@@ -1,6 +1,6 @@
 # Deploying
 
-Case Assistant is one Node.js process: an Express server that serves the built frontend and the `/api` endpoints, and calls the Gemini API. It has no database.
+Case Assistant is one Node.js process: an Express server that serves the built frontend and the `/api` endpoints, and calls the Gemini API. It has no database. It can also run on [Cloudflare Pages](#cloudflare-pages).
 
 ## Build and run
 
@@ -21,6 +21,27 @@ npm start
 The server listens on port 3000, or on `PORT` if it's set. Run it on a Node.js 22.12+ host or container platform, behind HTTPS.
 
 `GET /api/health` returns `{"status":"ok"}` for health checks, along with whether a server-wide Gemini key is set.
+
+## Cloudflare Pages
+
+Pages serves the frontend as static files and runs the same Express API as a Worker. It needs Node.js 22.19+ to build. To build and preview it locally in Cloudflare's runtime:
+
+```bash
+npm run preview:pages
+```
+
+To deploy, sign in once with `npx wrangler login`, then run this for each release:
+
+```bash
+npm run deploy:pages -- --branch main
+```
+
+This publishes to the Pages project named in `wrangler.jsonc`, including a project connected to Git. To let Cloudflare build from Git instead, set the project's build command to `npm run build:pages` and use build system v2 or later. Don't publish `dist/`, which also contains the Node server bundle; `build:pages` writes to `build/pages` instead.
+
+- **Gemini key:** the site is public, so each visitor enters their own key in Settings. The Pages Worker ignores `GEMINI_API_KEY`, even if it's set on the project or in your local `.env`.
+- **Settings:** your `.env` isn't uploaded. Add plain values such as `SUPPORT_TEAM_NAME` under `vars` in `wrangler.jsonc`. `PORT` isn't used.
+- **Limits:** Cloudflare's free plan allows 10 ms of CPU time per request, not counting time spent waiting for Gemini, and 100,000 requests a day. If larger requests fail, use a paid Workers plan.
+- **Regions:** the Worker usually runs near the user, and Gemini rejects requests from [unsupported regions](https://ai.google.dev/gemini-api/docs/available-regions).
 
 ## Environment variables
 
@@ -45,7 +66,7 @@ Production builds exclude environment files and `VITE_` settings, including valu
 **The app has no login.** Anyone who can reach it can use it.
 
 - If you leave `GEMINI_API_KEY` unset, each user must enter their own key in Settings, and pays for their own usage.
-- If you set `GEMINI_API_KEY`, anyone who can reach the deployment can run requests on that key. Only do this behind your own access control, such as a VPN or an SSO proxy.
+- If you set `GEMINI_API_KEY`, anyone who can reach the deployment can run requests on that key. Only do this behind your own access control, such as a VPN or an SSO proxy. The [Cloudflare Pages](#cloudflare-pages) version ignores this key.
 
 ## Where data goes
 

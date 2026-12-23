@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "case-assistant",
+  // Separate from dist/, which also holds the Node server bundle and must not be published.
+  "pages_build_output_dir": "./build/pages",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": { "NODE_ENV": "production" }
+}

@@ -83,7 +83,7 @@ export async function verifyApiKey(key?: string): Promise<{ ok: boolean; error?:
 }
 
 export const SERVER_UNREACHABLE =
-  "Can't reach the Case Assistant server. Make sure it's running (npm run dev) and reload the page.";
+  "Can't reach the Case Assistant server. Check your connection and reload the page.";
 
 /** True for browser-level fetch failures (server down, offline), not HTTP errors. */
 export function isNetworkError(e: any): boolean {

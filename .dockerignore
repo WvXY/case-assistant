@@ -9,3 +9,6 @@ firebase*.json
 .aistudio
 .git
 .gitignore
+build
+.wrangler
+.dev.vars*
