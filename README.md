@@ -21,7 +21,7 @@ Open [localhost:3000](http://localhost:3000). The built-in case sample, [templat
 
 For AI features, add a [Gemini API key](https://aistudio.google.com/apikey) in **Settings → AI & Defaults** and select **Save**. A deployment can also supply a server key. Set your products and documentation sources in **Settings → Products** and your sign-off in **Signatures**.
 
-The app supports **English, Japanese, Traditional Chinese, Simplified Chinese, and Korean**. Review customer-facing text before copying it into a ticket.
+The app supports **English, Japanese, Traditional Chinese, Simplified Chinese, and Korean**. Write your notes in English and reply in the customer’s language: see the [Japanese](docs/showcase.md#english-notes-japanese-email) and [Chinese](docs/showcase.md#english-notes-chinese-email) examples. Review customer-facing text before copying it into a ticket.
 
 ## Explore the workspace
 
@@ -29,7 +29,7 @@ The app supports **English, Japanese, Traditional Chinese, Simplified Chinese, a
 | --- | --- | --- |
 | [Understand Case](docs/showcase.md#understand-case) | Trace a timeline from a finding back to the original notes. | `Alt+1` |
 | [Quick Reply](docs/showcase.md#quick-reply) | Compare concise, default, and extended replies in the same tone. | `Alt+2` |
-| [Draft Rewriter](docs/showcase.md#draft-rewriter) | Shorten a draft without turning an update deadline into a fix deadline. | `Alt+3` |
+| [Draft Rewriter](docs/showcase.md#draft-rewriter) | Flag a guarantee you can’t support and rewrite it. | `Alt+3` |
 | [Chat Support](docs/showcase.md#chat-support) | Choose between a direct answer, a diagnostic question, and a hold. | `Alt+4` |
 | [Closing Case](docs/showcase.md#closing-case) | Compare a confirmed resolution with a no-response closure. | `Alt+5` |
 | [Escalation](docs/showcase.md#escalation) | Hand off the case with the next action and owner clearly identified. | `Alt+6` |
@@ -46,11 +46,15 @@ In **Settings → Appearance**, choose **Per tab** to assign colors individually
 
 ### Screenshots
 
-These details show an earlier interface. [Browse all six screenshots](docs/showcase.md#screenshots) or [follow the current walkthrough](docs/showcase.md#understand-case).
+Both use the workshop case. [See every tool](docs/showcase.md#screenshots) or [follow the walkthrough](docs/showcase.md#understand-case).
 
-| Compare a draft with its rewrite | Choose a live-chat response |
-| --- | --- |
-| [![Draft Rewriter with the original text beside a revision](docs/images/details/draft-rewriter.webp)](docs/images/draft-rewriter.png) | [![Chat Support with three editable response options](docs/images/details/chat-support.webp)](docs/images/chat-support.png) |
+**Catch a promise you can't keep.** The rewrite keeps the update deadline and drops the guarantee.
+
+[![Draft Rewriter: the original two sentences beside a rewrite without the guarantee](docs/images/showcase/draft-rewriter.webp)](docs/showcase.md#draft-rewriter)
+
+**Keep the customer email and the internal note apart.** Each has its own copy button.
+
+[![Quick Reply: a customer email above a separate internal note](docs/images/showcase/quick-reply.webp)](docs/showcase.md#quick-reply)
 
 ## Portable agent skills
 
