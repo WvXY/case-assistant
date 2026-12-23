@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Keyboard, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, type LucideIcon } from 'lucide-react';
+import { GraduationCap, Keyboard, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, type LucideIcon } from 'lucide-react';
 import { DIALOG_SKILLS, WORKSPACE_SKILLS, type ActiveModuleType, type DialogSkillId } from '@/src/skills/registry';
 import type { TabThemes } from '@/src/lib/tabThemes';
 
@@ -8,6 +8,7 @@ interface SidebarProps {
   setActiveModule: (module: ActiveModuleType) => void;
   isDarkMode: boolean;
   setIsDarkMode: (isDark: boolean) => void;
+  onOpenTutorial: () => void;
   onOpenShortcuts: () => void;
   onSearch: () => void;
   onOpenDialogSkill: (id: DialogSkillId) => void;
@@ -38,7 +39,7 @@ export const Sidebar = memo(function Sidebar({
   setActiveModule,
   isDarkMode,
   setIsDarkMode,
-  onOpenShortcuts, onSearch, onOpenDialogSkill, isCollapsed, onToggleSidebar, colors,
+  onOpenTutorial, onOpenShortcuts, onSearch, onOpenDialogSkill, isCollapsed, onToggleSidebar, colors,
 }: SidebarProps) {
 
   const utilities: { label: string; Icon: LucideIcon; onClick: () => void; isActive?: boolean }[] = [
@@ -78,13 +79,13 @@ export const Sidebar = memo(function Sidebar({
         </div>
 
         <div className="px-2 pb-1">
-          <button type="button" onClick={onSearch} aria-label="Command palette" title="Command palette (Ctrl/⌘ K)"
+          <button type="button" onClick={onSearch} aria-label="Command palette" title="Command palette (Ctrl/⌘ K)" data-tour="search"
             className={`${row()} bg-muted border border-border`}>
             <Search className="size-4 shrink-0" />
             {!isCollapsed && <>Search<kbd className="ml-auto text-[11px] font-sans">{modKey} K</kbd></>}
           </button>
         </div>
-        <nav aria-label="Tools" className="flex-1 min-h-0 overflow-y-auto px-2 py-2 space-y-4 in-data-[layout-mode=compact]:space-y-3">
+        <nav aria-label="Tools" data-tour="tools" className="flex-1 min-h-0 overflow-y-auto px-2 py-2 space-y-4 in-data-[layout-mode=compact]:space-y-3">
           {groups.map((group) => (
             <div key={group} className="space-y-0.5">
               {!isCollapsed && <p className="px-2.5 pb-1 in-data-[layout-mode=compact]:pb-0.5 text-[12px] font-medium text-muted-foreground">{group}</p>}
@@ -96,6 +97,7 @@ export const Sidebar = memo(function Sidebar({
         </nav>
 
         <div className="shrink-0 px-2 py-2 space-y-0.5 border-t border-border">
+          {sidebarButton({ label: 'Tutorial', Icon: GraduationCap, onClick: onOpenTutorial })}
           {utilities.map(sidebarButton)}
           {sidebarButton({
             label: isCollapsed ? 'Expand sidebar' : 'Collapse',
@@ -118,6 +120,7 @@ export const Sidebar = memo(function Sidebar({
                 type="button"
                 onClick={onClick}
                 aria-label={label}
+                data-tour={onClick === onSearch ? 'search' : undefined}
                 className={`size-9 rounded-lg flex items-center justify-center cursor-pointer ${FOCUS} ${isActive ? 'text-brand' : 'text-muted-foreground'}`}
               >
                 <Icon className="size-4" />
@@ -125,7 +128,7 @@ export const Sidebar = memo(function Sidebar({
             ))}
           </div>
         </div>
-        <nav aria-label="Tools" className="flex gap-1 px-2 pb-2 overflow-x-auto no-scrollbar">
+        <nav aria-label="Tools" data-tour="tools" className="flex gap-1 px-2 pb-2 overflow-x-auto no-scrollbar">
           {WORKSPACE_SKILLS.map(({ id, label, Icon }) => (
             <button
               key={id}

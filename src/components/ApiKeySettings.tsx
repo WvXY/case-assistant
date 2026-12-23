@@ -60,7 +60,7 @@ export function ApiKeySettings({ compact = false }: { compact?: boolean }) {
   const btn = 'h-8 px-3 text-xs font-medium rounded-lg border border-border cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed';
 
   return (
-    <div className="space-y-2">
+    <div data-tour="api-key" className="space-y-2">
       <div className="flex items-center gap-2 border-b border-border pb-1.5">
         <KeyRound className="w-3.5 h-3.5 text-brand" />
         <h3 className="text-xs font-semibold text-foreground">

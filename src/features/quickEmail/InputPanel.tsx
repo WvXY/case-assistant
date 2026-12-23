@@ -111,6 +111,7 @@ export const InputPanel = forwardRef<HTMLDivElement, InputPanelProps>(function I
 
       {/* Reply notes, tone, language and Generate */}
       <div
+        data-tour="reply-notes"
         style={{ height: isPreviousEmailExpanded ? `${100 - topHeightPercent}%` : '100%' }}
         className="flex flex-col bg-card border border-border rounded-xl p-3 gap-2 flex-1 min-h-[260px] overflow-y-auto"
       >

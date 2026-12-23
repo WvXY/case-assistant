@@ -97,7 +97,7 @@ export function SettingsView({
         {activeTab === 'signatures' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-start">
             {/* Left: Input Names Grid */}
-            <div className="lg:col-span-7 bg-card border border-border rounded-xl p-3.5 sm:p-4 shadow-sm space-y-4">
+            <div data-tour="signatures" className="lg:col-span-7 bg-card border border-border rounded-xl p-3.5 sm:p-4 shadow-sm space-y-4">
               <div className="flex items-center justify-between border-b border-border pb-2">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-medium">

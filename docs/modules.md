@@ -4,6 +4,10 @@ For a hands-on introduction, [follow a workshop printing case](showcase.md) from
 
 Use the sidebar or phone tabs to switch between eight tools. Press **Ctrl/⌘ + K** to find tools and actions by name or keyword. Use the arrow keys to move, Enter to choose, or Escape to dismiss. The sidebar collapses automatically on narrower desktops until you explicitly expand or collapse it.
 
+## First-time tutorial
+
+A seven-step tour opens the first time you use the app in a browser. It highlights the tools, the offline case sample, Quick Reply, the Gemini key and your signature, and you can use the app while it's open. Choose **Skip tour** or press Escape in the tour card to close it. To see it again, choose **Tutorial** in the sidebar or search for it with **Ctrl/⌘ + K**. **Reset local data** also brings it back.
+
 ## Languages
 
 Replies can be written in five languages, each with its own business etiquette and vocabulary:

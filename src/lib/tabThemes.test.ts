@@ -50,7 +50,7 @@ test('desktop and mobile navigation render the same per-tab colors and selected 
   const colors = resolveTabThemes({ tabColors: { ...DEFAULT_TAB_COLORS, quickReply: 'zinc' } });
   const html = renderToStaticMarkup(createElement(Sidebar, {
     activeModule: 'quickReply', colors, isDarkMode: false, isCollapsed: false,
-    setActiveModule: noop, setIsDarkMode: noop, onOpenShortcuts: noop, onSearch: noop,
+    setActiveModule: noop, setIsDarkMode: noop, onOpenTutorial: noop, onOpenShortcuts: noop, onSearch: noop,
     onOpenDialogSkill: noop, onToggleSidebar: noop,
   }));
   for (const color of Object.values(colors)) assert.equal(html.split(`data-theme-color="${color}"`).length - 1, 2);

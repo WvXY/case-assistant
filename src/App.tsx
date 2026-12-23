@@ -1,10 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Keyboard, Moon, Palette, PanelLeft, Plus, Settings, Sun } from 'lucide-react';
+import { GraduationCap, Keyboard, Moon, Palette, PanelLeft, Plus, Settings, Sun } from 'lucide-react';
 import { toast } from 'sonner';
 import { Toaster } from '@/src/components/ui/sonner';
 import { TooltipProvider } from '@/src/components/ui/tooltip';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { Sidebar } from '@/src/components/Sidebar';
+import { Tutorial } from '@/src/components/Tutorial';
 import { CommandPalette, type Command } from '@/src/components/CommandPalette';
 import type { SettingsTab } from '@/src/components/SettingsView';
 import { usePersistentState } from '@/src/hooks/usePersistentState';
@@ -12,12 +13,22 @@ import { useMinWidth } from '@/src/hooks/useMediaQuery';
 import { useSettings } from '@/src/hooks/useSettings';
 import { useAppearance } from '@/src/hooks/useAppearance';
 import { getApiKey, fetchServerKeyStatus } from '@/src/lib/apiKey';
+import { hasCaseData } from '@/src/lib/localData';
 import { resolveModel } from '@/src/lib/models';
 import { DEFAULT_SKILL_ID, DIALOG_SKILLS, WORKSPACE_SKILLS, resolveWorkspace, type DialogSkillId } from '@/src/skills/registry';
 import { createTransfers } from '@/src/skills/transfers';
 
 const SettingsView = lazy(() => import('@/src/components/SettingsView').then(m => ({ default: m.SettingsView })));
 const ShortcutsDialog = lazy(() => import('@/src/components/ShortcutsDialog').then(m => ({ default: m.ShortcutsDialog })));
+
+/** New browsers get the tutorial. People who used the app before it existed don't. */
+function initialTutorial() {
+  try {
+    return hasCaseData(localStorage) ? 'done' : 'pending';
+  } catch {
+    return 'done'; // Without storage it would reappear on every visit.
+  }
+}
 
 type Dialog = 'commands' | 'shortcuts' | DialogSkillId | null;
 
@@ -27,6 +38,10 @@ export default function App() {
   const activeSkill = resolveWorkspace(savedModule);
   const activeModule = activeSkill?.id ?? 'settings';
   const newSession = activeSkill?.newSession;
+  // Stays pending until finished or skipped, so a reload doesn't lose it.
+  const [tutorial, setTutorial] = usePersistentState<string>('tsr_tutorial', initialTutorial);
+  const showTutorial = tutorial === 'pending';
+  const openTutorial = useCallback(() => setTutorial('pending'), [setTutorial]);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('signatures');
   const [dialog, setDialog] = useState<Dialog>(null);
   const dialogSkill = DIALOG_SKILLS.find(skill => skill.id === dialog);
@@ -78,7 +93,8 @@ export default function App() {
   }, [dialog, desktop, newSession, openDialog, setActiveModule, toggleSidebar]);
 
   useEffect(() => {
-    if (getApiKey()) return;
+    // The tutorial covers the key. Remind people only once it's closed.
+    if (showTutorial || getApiKey()) return;
     let current = true;
     fetchServerKeyStatus().then(hasKey => {
       if (!hasKey && current && !getApiKey()) toast.warning('Add your Gemini API key to get started', {
@@ -87,7 +103,7 @@ export default function App() {
       });
     });
     return () => { current = false; };
-  }, [openSettings]);
+  }, [openSettings, showTutorial]);
 
   const commands: Command[] = [
     ...WORKSPACE_SKILLS.map(({ id, label, Icon, keywords, key }) => ({
@@ -97,6 +113,7 @@ export default function App() {
     { label: 'Settings', Icon: Settings, keywords: 'products signatures defaults API key', run: () => openSettings('signatures') },
     { label: 'Appearance', Icon: Palette, keywords: 'theme font color tab colors favicon', run: () => openSettings('appearance') },
     { label: isDarkMode ? 'Light mode' : 'Dark mode', Icon: isDarkMode ? Sun : Moon, keywords: 'toggle theme', run: () => setIsDarkMode(!isDarkMode) },
+    { label: 'Tutorial', Icon: GraduationCap, keywords: 'help tour guide onboarding getting started', run: openTutorial },
     { label: 'Keyboard shortcuts', Icon: Keyboard, keywords: 'help keys', run: () => setDialog('shortcuts') },
   ];
   if (desktop) commands.push({ label: 'Toggle sidebar', Icon: PanelLeft, keywords: 'expand collapse', run: toggleSidebar });
@@ -111,8 +128,8 @@ export default function App() {
         <div data-layout-mode={userSettings.layoutMode || 'compact'} className="flex flex-col md:flex-row h-dvh bg-background text-foreground overflow-hidden font-sans relative">
           <Sidebar activeModule={activeModule} setActiveModule={setActiveModule} isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode}
             isCollapsed={collapsed} onToggleSidebar={toggleSidebar} colors={tabThemes}
-            onOpenShortcuts={() => openDialog('shortcuts')} onSearch={() => openDialog('commands')} onOpenDialogSkill={openDialog} />
-          <main className={`flex-1 flex min-h-0 min-w-0 overflow-hidden ${userSettings.layoutMode === 'comfortable' ? 'p-4 sm:p-6' : 'p-2 sm:p-3'}`}>
+            onOpenTutorial={openTutorial} onOpenShortcuts={() => openDialog('shortcuts')} onSearch={() => openDialog('commands')} onOpenDialogSkill={openDialog} />
+          <main className={`relative flex-1 flex min-h-0 min-w-0 overflow-hidden ${userSettings.layoutMode === 'comfortable' ? 'p-4 sm:p-6' : 'p-2 sm:p-3'}`}>
             <Suspense fallback={<p role="status" className="m-auto text-sm text-muted-foreground">Loading workspace…</p>}>
               {activeSkill ? (
                 <activeSkill.View {...toolProps} {...transfers} />
@@ -121,6 +138,12 @@ export default function App() {
                   setUserSettings={setUserSettings} onSave={saveSettings} isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} />
               )}
             </Suspense>
+            {showTutorial && (
+              <Tutorial onClose={() => setTutorial('done')} onShowStep={({ screen, settingsTab: tab }) => {
+                if (tab) setSettingsTab(tab);
+                if (screen) setActiveModule(screen);
+              }} />
+            )}
           </main>
           {dialog === 'commands' && <CommandPalette commands={commands} onClose={closeDialog} />}
           <Suspense fallback={null}>

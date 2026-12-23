@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { filterCommands, normalizeWorkspaceModule, WORKSPACE_MODULES } from './workspaceNavigation';
-import { clearCaseData } from './localData';
+import { clearCaseData, hasCaseData } from './localData';
 
 test('every module has a unique shortcut and survives reload, including legacy selections', () => {
   assert.equal(new Set(WORKSPACE_MODULES.map(m => m.key)).size, WORKSPACE_MODULES.length);
@@ -24,4 +24,11 @@ test('reset clears new and legacy data but leaves unrelated origin data alone', 
     get length() { return keys.length; }, key: i => keys[i], removeItem: key => keys.splice(keys.indexOf(key), 1),
   });
   assert.deepEqual(keys, ['other', 'escalation_other']);
+});
+
+test('only a browser with no Case Assistant data counts as new', () => {
+  const has = (...keys: string[]) => hasCaseData({ length: keys.length, key: i => keys[i] });
+  assert.equal(has(), false);
+  assert.equal(has('other', 'escalation_other'), false);
+  assert.equal(has('other', 'tsr_active_module'), true);
 });

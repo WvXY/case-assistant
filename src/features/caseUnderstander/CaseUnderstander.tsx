@@ -67,7 +67,7 @@ export function CaseUnderstander({ selectedModel, userSettings, onTransferToQuic
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       <PageHeader title="Understand Case" description="Trace the issue, check the evidence and plan your next steps.">
-        <Button variant="outline" disabled={!!request} onClick={() => setPreview(!preview)}>
+        <Button variant="outline" data-tour="sample" disabled={!!request} onClick={() => setPreview(!preview)}>
           <FileText />{preview ? 'Back to my notes' : 'View sample'}
         </Button>
       </PageHeader>

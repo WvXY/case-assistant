@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The built-in case sample, [template previews](docs/showcase.md#email-templates), and [manual time conversion](docs/showcase.md#time-converter) work without a Gemini API key.
+Open [localhost:3000](http://localhost:3000). A short tutorial opens on your first visit; replay it anytime from **Tutorial** in the sidebar. The built-in case sample, [template previews](docs/showcase.md#email-templates), and [manual time conversion](docs/showcase.md#time-converter) work without a Gemini API key.
 
 For AI features, add a [Gemini API key](https://aistudio.google.com/apikey) in **Settings → AI & Defaults** and select **Save**. A deployment can also supply a server key. Set your products and documentation sources in **Settings → Products** and your sign-off in **Signatures**.
 
