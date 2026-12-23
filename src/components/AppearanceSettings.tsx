@@ -1,6 +1,6 @@
 import { Laptop, Moon, Sun } from 'lucide-react';
 import type { ThemeColor, UserSettings } from '@/src/types';
-import { WORKSPACE_MODULES } from '@/src/lib/workspaceNavigation';
+import { WORKSPACE_SKILLS } from '@/src/skills/registry';
 import { getFavicon, ICONS } from '@/src/lib/favicon';
 import { Segmented } from './ui/segmented';
 
@@ -80,7 +80,7 @@ export function AppearanceSettings({ settings, onChange, dark, setDark }: Props)
           <h3 className="font-medium">Tool colors</h3>
           <button type="button" onClick={() => update({ tabColors: undefined })} className="cursor-pointer text-brand text-xs">Reset tool colors</button>
         </div>
-        {WORKSPACE_MODULES.map(({ id, label, Icon }) => (
+        {WORKSPACE_SKILLS.map(({ id, label, Icon }) => (
           <label key={id} className={row}>
             <span className="flex items-center gap-2"><Icon data-theme-color={settings.tabColors?.[id]} className="size-4 text-brand" />{label}</span>
             <select className={select} value={settings.tabColors?.[id] || ''} onChange={e => update({ tabColors: { ...settings.tabColors, [id]: e.target.value || undefined } })}>

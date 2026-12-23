@@ -7,12 +7,12 @@ import { convertTimeApi } from '@/src/lib/gemini/timeConverter';
 import {
   getTimeZone, MAX_TIME_NOTE_LENGTH, resolveWallTime, zonedTime, type TimePreview, type TimeZone,
 } from '@/shared/timeConverter';
-import { PageHeader } from './PageHeader';
-import { Button } from './ui/button';
-import { Dialog, DialogContent, DialogTitle } from './ui/dialog';
-import { Input } from './ui/input';
-import { Segmented } from './ui/segmented';
-import { Textarea } from './ui/textarea';
+import { PageHeader } from '@/src/components/PageHeader';
+import { Button } from '@/src/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/src/components/ui/dialog';
+import { Input } from '@/src/components/ui/input';
+import { Segmented } from '@/src/components/ui/segmented';
+import { Textarea } from '@/src/components/ui/textarea';
 
 interface TimeConverterProps {
   isOpen: boolean;

@@ -3,7 +3,8 @@ import { Check, Copy, Edit2, ExternalLink, Trash2 } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
 import { Textarea } from '@/src/components/ui/textarea';
 import { TypingDots } from '@/src/components/AIAnalyzingIndicator';
-import { cleanEmailMarkdown, type ChatDialogueMessage } from '@/src/lib/gemini';
+import { cleanEmailMarkdown } from '@/shared/textFormat';
+import type { ChatDialogueMessage } from '@/src/lib/gemini/chat';
 import type { RefineAction } from './data';
 
 const REFINEMENTS: { action: RefineAction; label: string; title: string }[] = [

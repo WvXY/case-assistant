@@ -1,6 +1,7 @@
 import { MinimizeButton } from '@/src/components/PanelPair';
 import type { FactCheckResult } from '@/src/lib/gemini';
-import type { ActiveToolMode, DomainPreset, LeftViewMode, RightTab, StatusFilter, WorkspaceSource } from './types';
+import { DRAFT_SOURCES, type DraftSource } from '@/src/skills/registry';
+import type { ActiveToolMode, DomainPreset, LeftViewMode, RightTab, StatusFilter } from './types';
 import type { PreScanSummary } from './preScan';
 import { PreScanList } from './PreScanList';
 import { SentenceMap } from './SentenceMap';
@@ -10,7 +11,7 @@ import { Textarea } from '@/src/components/ui/textarea';
 import { Button } from '@/src/components/ui/button';
 
 interface InputColumnProps {
-  handlePullFromWorkspaceModule: (source: WorkspaceSource) => void;
+  handlePullFromWorkspaceModule: (source: DraftSource) => void;
   setLeftViewMode: (mode: LeftViewMode) => void;
   leftViewMode: LeftViewMode;
   localPreScan: PreScanSummary;
@@ -77,14 +78,15 @@ export function InputColumn({
         <div className="flex items-center gap-1">
           <select
             value=""
-            onChange={(e) => e.target.value && handlePullFromWorkspaceModule(e.target.value as WorkspaceSource)}
+            onChange={(e) => {
+              const source = DRAFT_SOURCES.find(item => item.value === e.target.value);
+              if (source) handlePullFromWorkspaceModule(source);
+            }}
             aria-label="Import a draft from another tool"
             className="h-8 px-2 rounded-lg border border-border bg-card text-xs cursor-pointer"
           >
             <option value="">Import from…</option>
-            <option value="quickReply">Quick Reply</option>
-            <option value="rewriter">Draft Rewriter</option>
-            <option value="closing">Closing Case</option>
+            {DRAFT_SOURCES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
           </select>
           {inputText && (
             <Button

@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback, useImperativeHandle, forwardRef } from 'react';
 import { Link2, Bold, Code, ExternalLink, X, Check } from 'lucide-react';
-import { cleanEmailMarkdown } from '@/src/lib/gemini';
+import { cleanEmailMarkdown } from '@/shared/textFormat';
 
 export interface RichChatInputRef {
   focus: () => void;

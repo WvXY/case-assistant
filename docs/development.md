@@ -38,8 +38,9 @@ npm run lint
 │   ├── caseLanguage.ts       # Language codes (EN, JP, TC, SC, KR) and language detection
 │   └── textFormat.ts         # Strips Markdown so output is plain text
 └── src/
-    ├── App.tsx               # Layout, module switching, moving text between modules
-    ├── features/             # One folder per module
+    ├── App.tsx               # Shell: layout, settings, dialogs and active skill
+    ├── skills/               # Shared skill contracts, registry and handoffs
+    ├── features/             # One folder per skill, each with a skill.ts entry point
     │   ├── caseUnderstander/ # Case analysis, visualizations, sample
     │   ├── templates/        # Email template library
     │   ├── quickEmail/       # Quick Reply
@@ -47,7 +48,8 @@ npm run lint
     │   ├── chat/             # Chat Support
     │   ├── factChecker/
     │   ├── closingCase/
-    │   └── escalation/
+    │   ├── escalation/
+    │   └── timeConverter/    # Dialog skill, not a workspace tab
     ├── components/           # Settings, sidebar, shared panels; ui/ holds base components
     ├── hooks/                # Settings, persisted state, layout helpers
     └── lib/
@@ -56,10 +58,21 @@ npm run lint
         ├── customization.ts  # Built-in defaults for products, directives, and doc scopes
         ├── escalationTemplates.ts
         ├── models.ts         # Models offered in Settings
-        └── workspaceNavigation.ts # Tool metadata and command search
+        └── workspaceNavigation.ts # Command search and navigation compatibility exports
 ```
 
 Use the language codes `EN`, `JP`, `TC`, `SC`, and `KR` from `shared/caseLanguage.ts` wherever a case language is needed.
+
+## Adding a skill
+
+A workspace skill is a tool in the sidebar. A dialog skill opens over the current tool, like Time converter. These are separate from Draft Rewriter’s user-defined review rules in `src/features/draftRewriter/skills/`.
+
+1. Create `src/features/<feature>/skill.ts` beside its view. Follow [Understand Case](../src/features/caseUnderstander/skill.ts) for a workspace or [Time converter](../src/features/timeConverter/skill.ts) for a dialog. Keep the descriptor lightweight: use `load: () => import('./MyView').then(m => ({ default: m.MyView }))` so the view loads only on demand. The view can use just the props it needs from [the skill contracts](../src/skills/types.ts).
+2. Add the descriptor to `workspace` or `dialogs` in [the registry](../src/skills/registry.ts). The array sets display order. Use a unique, stable `id` and, for a workspace, a unique Alt digit. Existing IDs also key saved selections and tab colors. The registry supplies navigation, search, shortcuts, appearance controls and rendering; no new branch in `App.tsx` is needed.
+3. For a skill that starts sessions, supply `newSession` and listen for its event in the view. To share a draft, declare `draftSource`; for saved notes, explicitly allow the offered fields in `NOTE_SOURCES`. Read storage only when the user requests an import. To receive a handoff, implement `prepareTransfer` in the destination, add its callback to `Transfers` and bind it in [transfers.ts](../src/skills/transfers.ts). Return storage changes (`null` removes a key) or a validation message. See [Quick Reply](../src/features/quickEmail/skill.ts).
+4. If the skill needs an API, import its specific client from `src/lib/gemini/`, put the prompt in `server/prompts/`, and register its router in `server/routes/index.ts`. Keep server code out of the browser descriptor.
+
+Run `npm run lint`, `npm test` and `npm run build`. The offline skill tests exercise the lazy imports, shortcut assignments, import menus and handoffs without a Gemini key.
 
 ## How a request works
 
@@ -97,7 +110,9 @@ All endpoints are `POST` under `/api/gemini`.
 
 | To change | Edit |
 | --- | --- |
-| Prompts | `server/prompts/`, one file per module. Shared rules are in `commonDirectives.ts`. |
+| Skill metadata, loading, shortcuts and session actions | `src/features/<feature>/skill.ts` |
+| Skill order and registration | `src/skills/registry.ts` |
+| Prompts | `server/prompts/`, including `quickEmailPrompt.ts` and `rewriteDraftPrompt.ts`. Shared rules are in `commonDirectives.ts`. |
 | How products are described to the model | `server/productContext.ts` |
 | The draft check | `server/draftReview.ts` and `server/prompts/draftReviewPrompt.ts` |
 | Default products, quick directives, and doc scopes | `src/lib/customization.ts` |

@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { rewriteDraftStream, type DraftReview, type RewriteDraftParams } from '@/src/lib/gemini';
+import { rewriteDraftStream, type RewriteDraftParams } from '@/src/lib/gemini/draftRewrite';
+import type { DraftReview } from '@/src/lib/gemini/http';
 
 /** A parallel rewrite can stream while the draft is still editable. Never show output for an old draft. */
 export function useRewrite(draftText: string, model: string) {

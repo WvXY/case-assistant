@@ -1,17 +1,18 @@
-import { splitQuickReply } from '@/shared/quickReplyVariants';
-import { MINIMIZED_PANEL_KEYS, PanelPair } from '@/src/components/PanelPair';
+import type { DraftSource } from '@/src/skills/registry';
+import { PanelPair } from '@/src/components/PanelPair';
+import { STORAGE } from './skill';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { docScopesOf, productsOf, teamNameOf } from '@/src/lib/customization';
 import { productsDocScope } from '@/src/lib/products';
-import { draftDocBackedEmailFromNotesApi, factCheckTextApi, findOfficialDocForClaimApi, type ClaimLookupResult, type FactCheckDocCitation, type FactCheckResult, type FactCheckSentenceItem } from '@/src/lib/gemini';
+import { draftDocBackedEmailFromNotesApi, factCheckTextApi, findOfficialDocForClaimApi, type ClaimLookupResult, type FactCheckDocCitation, type FactCheckResult, type FactCheckSentenceItem } from '@/src/lib/gemini/factCheck';
 import { jsonCodec, usePersistentState } from '@/src/hooks/usePersistentState';
 import { useCopyFeedback } from '@/src/hooks/useCopyFeedback';
 import type { UserSettings } from '@/src/types';
 import { ANY_OFFICIAL_SCOPE, DEFAULT_SAVED_DOCS, sampleFactCheckEmail, type SavedOfficialDoc } from './data';
 import { summarizePreScan } from './preScan';
 import { auditStats, filterSentences, formatAuditOutput, mergeClaimLookup, uniqueDocs } from './audit';
-import type { ActiveToolMode, CitationOutputFormat, DomainPreset, LeftViewMode, RightTab, StatusFilter, WorkspaceSource } from './types';
+import type { ActiveToolMode, CitationOutputFormat, DomainPreset, LeftViewMode, RightTab, StatusFilter } from './types';
 import { ToolModeBar } from './ToolModeBar';
 import { QuickClaimPanel } from './QuickClaimPanel';
 import { NotesToEmailPanel } from './NotesToEmailPanel';
@@ -31,32 +32,9 @@ interface FactCheckerProps {
 const savedDocsCodec = jsonCodec<SavedOfficialDoc[]>();
 const resultCodec = jsonCodec<FactCheckResult | null>();
 
-/** Reads text another tool left in localStorage, for "pull from workspace". */
-function readWorkspaceText(source: WorkspaceSource): { label: string; text: string } {
-  const get = (key: string) => localStorage.getItem(key) || '';
-  switch (source) {
-    case 'quickReply': {
-      let text = '';
-      try {
-        const history = JSON.parse(get('tsr_quick_history') || 'null');
-        if (Array.isArray(history) && typeof history[0]?.outputEmail === 'string') {
-          text = splitQuickReply(history[0].outputEmail).email;
-        }
-      } catch (_) {}
-      return { label: 'Quick Reply', text: text || get('tsr_quick_notes') };
-    }
-    case 'rewriter':
-      return { label: 'Draft Rewriter', text: get('draft_rewriter_text') };
-    case 'closing':
-      return { label: 'Closing Case', text: sessionStorage.getItem('case_assistant_closing_email') || '' };
-    case 'escalation':
-      return { label: 'Escalation', text: get('escalation_output') || get('escalation_raw_notes') };
-  }
-}
-
 export function FactChecker({ selectedModel, userSettings, onTransferToQuickReply, onTransferToDraftRewriter }: FactCheckerProps) {
-  const [inputText, setInputText] = usePersistentState('tsr_factcheck_input', '');
-  const [result, setResult] = usePersistentState<FactCheckResult | null>('tsr_factcheck_result', null, resultCodec);
+  const [inputText, setInputText] = usePersistentState(STORAGE.input, '');
+  const [result, setResult] = usePersistentState<FactCheckResult | null>(STORAGE.result, null, resultCodec);
   const [savedDocs, setSavedDocs] = usePersistentState('tsr_saved_official_docs', DEFAULT_SAVED_DOCS, savedDocsCodec);
 
   // Documentation scope: products from Settings first, then the configured scopes
@@ -154,9 +132,9 @@ export function FactChecker({ selectedModel, userSettings, onTransferToQuickRepl
   // A transfer queued before this tab was mounted
   useEffect(() => {
     try {
-      if (localStorage.getItem('tsr_factcheck_pending_autorun') === 'true') {
-        localStorage.removeItem('tsr_factcheck_pending_autorun');
-        const savedInput = localStorage.getItem('tsr_factcheck_input') || '';
+      if (localStorage.getItem(STORAGE.pendingAutoRun) === 'true') {
+        localStorage.removeItem(STORAGE.pendingAutoRun);
+        const savedInput = localStorage.getItem(STORAGE.input) || '';
         if (savedInput.trim()) {
           setInputText(savedInput);
           handleRunFactCheck(savedInput);
@@ -229,9 +207,9 @@ export function FactChecker({ selectedModel, userSettings, onTransferToQuickRepl
     }
   };
 
-  const handlePullFromWorkspaceModule = (source: WorkspaceSource) => {
+  const handlePullFromWorkspaceModule = ({ label, read }: DraftSource) => {
     try {
-      const { label, text } = readWorkspaceText(source);
+      const text = read();
       if (!text.trim()) {
         toast.info(`No recent text found in ${label}.`);
         return;
@@ -372,7 +350,7 @@ export function FactChecker({ selectedModel, userSettings, onTransferToQuickRepl
 
       <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden gap-3">
         <PanelPair
-          storageKey={MINIMIZED_PANEL_KEYS.factChecker}
+          storageKey={STORAGE.minimizedPanel}
           sideBySideFrom={1024}
           left={{
             label: 'Your draft',

@@ -1,4 +1,5 @@
-import { MINIMIZED_PANEL_KEYS, PanelPair } from '@/src/components/PanelPair';
+import { PanelPair } from '@/src/components/PanelPair';
+import { STORAGE } from './skill';
 import { useState } from 'react';
 import { FileText, Loader2, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/src/components/PageHeader';
@@ -6,7 +7,8 @@ import { Textarea } from '@/src/components/ui/textarea';
 import { toast } from 'sonner';
 import { Button } from '@/src/components/ui/button';
 import { escalationTimezoneOf } from '@/src/lib/customization';
-import { fillTemplateApi, type DraftReview } from '@/src/lib/gemini';
+import { fillTemplateApi } from '@/src/lib/gemini/escalation';
+import type { DraftReview } from '@/src/lib/gemini/http';
 import { usePersistentState } from '@/src/hooks/usePersistentState';
 import { useCopyFeedback } from '@/src/hooks/useCopyFeedback';
 import type { UserSettings } from '@/src/types';
@@ -41,7 +43,7 @@ export function EscalationDrafter({
   const library = useTemplateLibrary();
   const { selectedTemplate, editor } = library;
 
-  const [rawNotes, setRawNotes] = usePersistentState('escalation_raw_notes', () => legacyValue('tsr_consult_raw_notes'));
+  const [rawNotes, setRawNotes] = usePersistentState(STORAGE.notes, () => legacyValue('tsr_consult_raw_notes'));
   const [filledText, setFilledText] = usePersistentState('escalation_output', () => legacyValue('tsr_consult_output'));
   const [filledWith, setFilledWith] = useState('');
   const [detectedLinks, setDetectedLinks] = useState<string[]>([]);
@@ -106,7 +108,7 @@ export function EscalationDrafter({
 
       <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden gap-3">
         <PanelPair
-          storageKey={MINIMIZED_PANEL_KEYS.escalation}
+          storageKey={STORAGE.minimizedPanel}
           sideBySideFrom={1024}
           left={{
             label: 'Your notes',

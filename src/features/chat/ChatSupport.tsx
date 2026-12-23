@@ -5,11 +5,13 @@ import { Button } from '@/src/components/ui/button';
 import { toast } from 'sonner';
 import { DEFAULT_MODEL } from '@/src/lib/models';
 import { teamNameOf } from '@/src/lib/customization';
-import { cleanEmailMarkdown, generateChatChoicesApi, generateChatReplyStream, type ChatDialogueMessage, type ChatMessageChoice } from '@/src/lib/gemini';
+import { cleanEmailMarkdown } from '@/shared/textFormat';
+import { generateChatChoicesApi, generateChatReplyStream, type ChatDialogueMessage, type ChatMessageChoice } from '@/src/lib/gemini/chat';
 import { useCopyFeedback } from '@/src/hooks/useCopyFeedback';
 import type { LanguageType, UserSettings } from '@/src/types';
 import { CHAT_DIRECTNESS, CHAT_EMPATHY, REFINE_DIRECTIVES, SAMPLE_DIALOGUES, emptySession, formatTime, newMessage, type RefineAction, type ResponseLength } from './data';
 import { useChatSessions } from './useChatSessions';
+import { chatSupportSkill } from './skill';
 import { SessionsDrawer } from './SessionsDrawer';
 import { ChatHeader } from './ChatHeader';
 import { MessageBubble } from './MessageBubble';
@@ -139,8 +141,8 @@ export function ChatSupport({ selectedModel = DEFAULT_MODEL, userSettings }: Cha
 
   // "New chat" from the app header
   useEffect(() => {
-    window.addEventListener('tsr:new-chat', handleCreateNewChat);
-    return () => window.removeEventListener('tsr:new-chat', handleCreateNewChat);
+    window.addEventListener(chatSupportSkill.newSession.event, handleCreateNewChat);
+    return () => window.removeEventListener(chatSupportSkill.newSession.event, handleCreateNewChat);
   }, [handleCreateNewChat]);
 
   const handleDeleteSession = (id: string) => {

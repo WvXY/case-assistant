@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { QUICK_VARIANTS_CONFIG, normalizeQuickVariantId, type QuickVariantId } from '@/shared/quickReplyVariants';
 import { jsonCodec, usePersistentState } from '@/src/hooks/usePersistentState';
-import { generateQuickEmailVariantsStream } from '@/src/lib/gemini';
+import { generateQuickEmailVariantsStream } from '@/src/lib/gemini/quickEmail';
+import { STORAGE } from './skill';
 import { internalNoteTemplateOf, teamNameOf } from '@/src/lib/customization';
 import type { UserSettings } from '@/src/types';
 import { historyOutput, MAX_HISTORY, parseQuickHistory } from './history';
@@ -15,7 +16,7 @@ const historyCodec = jsonCodec(parseQuickHistory);
 export function useQuickReplies(inputs: ReplyInputs, model: string, settings?: UserSettings) {
   const initialId = normalizeQuickVariantId(settings?.defaultLength);
   const [session, setSession] = useState(() => createSession(initialId));
-  const [history, setHistory] = usePersistentState<QuickGenerationHistoryItem[]>('tsr_quick_history', [], historyCodec);
+  const [history, setHistory] = usePersistentState<QuickGenerationHistoryItem[]>(STORAGE.history, [], historyCodec);
   const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
   const batch = useRef(0);
   const savePending = useRef(false);

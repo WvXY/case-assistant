@@ -1,10 +1,11 @@
-import { MINIMIZED_PANEL_KEYS, PanelPair } from '@/src/components/PanelPair';
+import { PanelPair } from '@/src/components/PanelPair';
+import { STORAGE } from './skill';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ResizeHandle } from '@/src/components/ResizeHandle';
 import { toast } from 'sonner';
 import { detectInboundCaseLanguage } from '@/shared/caseLanguage';
 import { teamNameOf } from '@/src/lib/customization';
-import { generateClosingCaseApi, streamClosingEmail, type ClosingCaseParams, type ClosingCaseResult, type ClosingLanguageCode, type ClosingLanguageOption, type ClosingType } from '@/src/lib/gemini';
+import { generateClosingCaseApi, streamClosingEmail, type ClosingCaseParams, type ClosingCaseResult, type ClosingLanguageCode, type ClosingLanguageOption, type ClosingType } from '@/src/lib/gemini/closingCase';
 import { usePersistentState } from '@/src/hooks/usePersistentState';
 import { useCopyFeedback } from '@/src/hooks/useCopyFeedback';
 import { percentWithin, useDragResize } from '@/src/hooks/useDragResize';
@@ -31,7 +32,7 @@ export function ClosingCase({
 }: ClosingCaseProps) {
   // Inputs
   const [caseNotes, setCaseNotes] = useState('');
-  const [closingInstructions, setClosingInstructions] = usePersistentState('tsr_closing_instructions', '');
+  const [closingInstructions, setClosingInstructions] = usePersistentState(STORAGE.instructions, '');
   const [closingType, setClosingType] = useState<ClosingType>('NORMAL');
   const [customerLanguage, setCustomerLanguage] = useState<ClosingLanguageOption>('AUTO');
   const [lastContactDate, setLastContactDate] = useState('');
@@ -79,7 +80,7 @@ export function ClosingCase({
   // Only a finished customer email can be imported into Fact Checker, never the note or instructions.
   useEffect(() => {
     if (isGenerating || !result) return;
-    try { sessionStorage.setItem('case_assistant_closing_email', editableEmail); } catch { /* storage disabled */ }
+    try { sessionStorage.setItem(STORAGE.email, editableEmail); } catch { /* storage disabled */ }
   }, [isGenerating, result, editableEmail]);
 
   const originalLanguage = result?.detectedLanguage || effectiveCaseLanguage;
@@ -176,7 +177,7 @@ export function ClosingCase({
     setEmails({});
     setEditableInternalNote('');
     setActiveOutputTab('customerEmail');
-    try { sessionStorage.removeItem('case_assistant_closing_email'); } catch { /* storage disabled */ }
+    try { sessionStorage.removeItem(STORAGE.email); } catch { /* storage disabled */ }
   };
 
   const handleLoadSample = (kind: SampleKind) => {
@@ -213,7 +214,7 @@ export function ClosingCase({
 
       <div ref={containerRef} className="flex-1 flex flex-col md:flex-row gap-3 md:gap-0 min-h-0 min-w-0 overflow-y-auto md:overflow-hidden relative">
         <PanelPair
-          storageKey={MINIMIZED_PANEL_KEYS.closingCase}
+          storageKey={STORAGE.minimizedPanel}
           sideBySideFrom={768}
           handle={<ResizeHandle orientation="col" title="Drag to resize" {...handleProps('split')} />}
           left={{

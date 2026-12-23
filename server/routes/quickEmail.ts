@@ -4,7 +4,7 @@ import { DEFAULT_MODEL } from '../config/models';
 import { getGeminiClient } from '../geminiClient';
 import { writeSSE } from '../utils/sse';
 import { publicAiError } from '../utils/aiError';
-import { buildQuickEmailPrompt } from '../prompts/specializedPrompts';
+import { buildQuickEmailPrompt } from '../prompts/quickEmailPrompt';
 import { reviewDraft } from '../draftReview';
 import { cleanPlainTextOutput, score, sseRoute } from './helpers';
 

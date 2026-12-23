@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogTitle } from '@/src/components/ui/dialog';
+import { WORKSPACE_SKILLS } from '@/src/skills/registry';
 
 interface ShortcutsDialogProps {
   isOpen: boolean;
@@ -8,10 +9,13 @@ interface ShortcutsDialogProps {
 const isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC');
 const MOD = isMac ? '⌘' : 'Ctrl';
 
+const toolKeys = WORKSPACE_SKILLS.map(skill => skill.key).sort((a, b) => a - b);
+const toolRange = toolKeys.every((key, i) => key === i + 1) ? `1–${toolKeys.length}` : toolKeys.join(', ');
+
 const SHORTCUTS = [
   { keys: [MOD, 'K'], description: 'Search tools and actions' },
   { keys: [MOD, 'B'], description: 'Toggle sidebar' },
-  { keys: ['Alt', '1–8'], description: 'Switch tool (see search)' },
+  { keys: ['Alt', toolRange], description: 'Switch tool (see search)' },
   { keys: [MOD, 'Enter'], description: 'Generate' },
   { keys: [MOD, 'N'], description: 'New draft or chat' },
   { keys: [MOD, ','], description: 'Open settings' },

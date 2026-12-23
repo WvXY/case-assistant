@@ -6,15 +6,6 @@ import { usePersistentState } from '@/src/hooks/usePersistentState';
 
 type Side = 'left' | 'right';
 
-/** Where each tool remembers which of its two panels is minimized. */
-export const MINIMIZED_PANEL_KEYS = {
-  quickReply: 'tsr_quick_minimized_panel',
-  draftRewriter: 'draft_rewriter_minimized_panel',
-  closingCase: 'tsr_closing_minimized_panel',
-  escalation: 'tsr_escalation_minimized_panel',
-  factChecker: 'tsr_fact_minimized_panel',
-} as const;
-
 interface PanelContextValue {
   side: Side;
   label: string;

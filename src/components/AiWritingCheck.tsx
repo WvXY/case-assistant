@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ChevronDown, ChevronUp, Loader2, ScanText, Sparkles } from 'lucide-react';
-import { checkAiWritingApi, humanizeTextApi, type AiWritingReport } from '@/src/lib/gemini';
+import { checkAiWritingApi, humanizeTextApi, type AiWritingReport } from '@/src/lib/gemini/aiWriting';
 import { DEFAULT_MODEL } from '@/src/lib/models';
 
 interface AiWritingCheckProps {

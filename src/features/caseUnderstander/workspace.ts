@@ -1,5 +1,6 @@
 import { MAX_CASE_NOTES, MAX_CASE_QUESTION, parseCaseAnalysis, type CaseAnalysis } from '@/shared/caseAnalysis';
 import type { StorageCodec } from '@/src/hooks/usePersistentState';
+import { NOTE_SOURCES } from '@/src/skills/registry';
 
 export interface CaseSession {
   rawCaseNotes: string;
@@ -30,12 +31,7 @@ export const sessionCodec: StorageCodec<CaseSession> = {
   },
 };
 
-export const noteSources = [
-  { key: 'tsr_quick_prev_email', label: 'Quick Reply email' },
-  { key: 'tsr_quick_notes', label: 'Quick Reply notes' },
-  { key: 'escalation_raw_notes', label: 'Escalation notes' },
-  { key: 'tsr_closing_instructions', label: 'Closing Case instructions' },
-];
+export const noteSources = NOTE_SOURCES;
 
 /** Only import the chosen draft; other tools may be working on unrelated cases. */
 export function appendNotes(session: CaseSession, sourceKey: string, storage: Pick<Storage, 'getItem'>): CaseSession {

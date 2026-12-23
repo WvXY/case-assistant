@@ -1,6 +1,6 @@
 import { memo } from 'react';
-import { Clock, Keyboard, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, type LucideIcon } from 'lucide-react';
-import { WORKSPACE_MODULES, type ActiveModuleType } from '@/src/lib/workspaceNavigation';
+import { Keyboard, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, type LucideIcon } from 'lucide-react';
+import { DIALOG_SKILLS, WORKSPACE_SKILLS, type ActiveModuleType, type DialogSkillId } from '@/src/skills/registry';
 import type { UserSettings } from '@/src/types';
 
 interface SidebarProps {
@@ -10,14 +10,14 @@ interface SidebarProps {
   setIsDarkMode: (isDark: boolean) => void;
   onOpenShortcuts: () => void;
   onSearch: () => void;
-  onConvertTime: () => void;
+  onOpenDialogSkill: (id: DialogSkillId) => void;
   isCollapsed: boolean;
   onToggleSidebar: () => void;
   colors: UserSettings['tabColors'];
 }
 
 const modKey = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
-const groups = [...new Set(WORKSPACE_MODULES.map(m => m.group))];
+const groups = [...new Set(WORKSPACE_SKILLS.map(m => m.group))];
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
 
@@ -38,11 +38,11 @@ export const Sidebar = memo(function Sidebar({
   setActiveModule,
   isDarkMode,
   setIsDarkMode,
-  onOpenShortcuts, onSearch, onConvertTime, isCollapsed, onToggleSidebar, colors,
+  onOpenShortcuts, onSearch, onOpenDialogSkill, isCollapsed, onToggleSidebar, colors,
 }: SidebarProps) {
 
   const utilities: { label: string; Icon: LucideIcon; onClick: () => void; isActive?: boolean }[] = [
-    { label: 'Time converter', Icon: Clock, onClick: onConvertTime },
+    ...DIALOG_SKILLS.map(({ id, label, Icon }) => ({ label, Icon, onClick: () => onOpenDialogSkill(id) })),
     { label: 'Shortcuts', Icon: Keyboard, onClick: onOpenShortcuts },
     { label: isDarkMode ? 'Light mode' : 'Dark mode', Icon: isDarkMode ? Sun : Moon, onClick: () => setIsDarkMode(!isDarkMode) },
     { label: 'Settings', Icon: Settings, onClick: () => setActiveModule('settings'), isActive: activeModule === 'settings' },
@@ -88,7 +88,7 @@ export const Sidebar = memo(function Sidebar({
           {groups.map((group) => (
             <div key={group} className="space-y-0.5">
               {!isCollapsed && <p className="px-2.5 pb-1 in-data-[layout-mode=compact]:pb-0.5 text-[12px] font-medium text-muted-foreground">{group}</p>}
-              {WORKSPACE_MODULES.filter(tool => tool.group === group).map(({ id, label, Icon }) =>
+              {WORKSPACE_SKILLS.filter(tool => tool.group === group).map(({ id, label, Icon }) =>
                 sidebarButton({ label, Icon, color: colors?.[id], onClick: () => setActiveModule(id), isActive: activeModule === id })
               )}
             </div>
@@ -126,7 +126,7 @@ export const Sidebar = memo(function Sidebar({
           </div>
         </div>
         <nav aria-label="Tools" className="flex gap-1 px-2 pb-2 overflow-x-auto no-scrollbar">
-          {WORKSPACE_MODULES.map(({ id, label }) => (
+          {WORKSPACE_SKILLS.map(({ id, label }) => (
             <button
               key={id}
               ref={activeModule === id ? scrollTabIntoView : undefined}

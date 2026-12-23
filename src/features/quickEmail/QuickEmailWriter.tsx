@@ -1,4 +1,5 @@
-import { MINIMIZED_PANEL_KEYS, PanelPair } from '@/src/components/PanelPair';
+import { PanelPair } from '@/src/components/PanelPair';
+import { quickReplySkill, STORAGE } from './skill';
 import { useEffect, useRef, useState } from 'react';
 import { History, Plus } from 'lucide-react';
 import { DEFAULT_MODEL } from '@/src/lib/models';
@@ -26,16 +27,6 @@ interface QuickEmailWriterProps {
   onTransferToFactChecker?: (text: string, autoRun?: boolean) => void;
   userSettings?: UserSettings;
 }
-
-const STORAGE = {
-  previousEmail: 'tsr_quick_prev_email',
-  notes: 'tsr_quick_notes',
-  directness: 'tsr_quick_directness',
-  empathy: 'tsr_quick_empathy',
-  leftWidth: 'tsr_quick_split_left_width',
-  leftTopHeight: 'tsr_quick_split_left_top_height',
-  rightTopHeight: 'tsr_quick_split_right_top_height',
-};
 
 type SplitKey = 'left-right' | 'left-top-bottom' | 'right-top-bottom';
 
@@ -102,10 +93,10 @@ export function QuickEmailWriter({
       if (typeof detail.quickNotes === 'string') setQuickNotes(detail.quickNotes);
     };
 
-    window.addEventListener('tsr:new-quick-reply', handleNewQuickReply);
+    window.addEventListener(quickReplySkill.newSession.event, handleNewQuickReply);
     window.addEventListener('tsr:load-quick-reply', handleLoadQuickReply);
     return () => {
-      window.removeEventListener('tsr:new-quick-reply', handleNewQuickReply);
+      window.removeEventListener(quickReplySkill.newSession.event, handleNewQuickReply);
       window.removeEventListener('tsr:load-quick-reply', handleLoadQuickReply);
     };
   }, [reset, setPreviousEmail, setQuickNotes]);
@@ -137,7 +128,7 @@ export function QuickEmailWriter({
           <History />
           History{history.length > 0 && ` (${history.length})`}
         </Button>
-        <Button variant="outline" onClick={() => window.dispatchEvent(new CustomEvent('tsr:new-quick-reply'))}>
+        <Button variant="outline" onClick={() => window.dispatchEvent(new CustomEvent(quickReplySkill.newSession.event))}>
           <Plus />
           New reply
         </Button>
@@ -149,7 +140,7 @@ export function QuickEmailWriter({
 
       <div ref={workspaceRef} className="flex-1 flex flex-col md:flex-row p-0 w-full min-h-[580px] gap-3 md:gap-0">
         <PanelPair
-          storageKey={MINIMIZED_PANEL_KEYS.quickReply}
+          storageKey={STORAGE.minimizedPanel}
           sideBySideFrom={768}
           handle={<ResizeHandle orientation="col" title="Drag to resize" {...handleProps('left-right')} />}
           left={{

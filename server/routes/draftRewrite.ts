@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { DEFAULT_MODEL } from "../config/models";
 import { getGeminiClient } from "../geminiClient";
-import { buildRewriteDraftPrompt } from "../prompts/specializedPrompts";
+import { buildRewriteDraftPrompt } from "../prompts/rewriteDraftPrompt";
 import { buildDraftAnalysisPrompt } from "../prompts/draftAnalysisPrompt";
 import { reviewDraft } from "../draftReview";
 import { generateJson, jsonRoute, score, sseRoute, streamTextToSSE } from "./helpers";

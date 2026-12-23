@@ -1,4 +1,5 @@
-import { MINIMIZED_PANEL_KEYS, PanelPair } from '@/src/components/PanelPair';
+import { PanelPair } from '@/src/components/PanelPair';
+import { STORAGE } from './skill';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { DEFAULT_MODEL } from '@/src/lib/models';
@@ -27,15 +28,6 @@ interface DraftRewriterProps {
   userSettings?: UserSettings;
   onTransferToFactChecker: (text: string, autoRun?: boolean) => void;
 }
-
-const STORAGE = {
-  draft: 'draft_rewriter_text',
-  comments: 'draft_rewriter_comments',
-  minimized: 'draft_rewriter_style_minimized',
-  styleWidth: 'draft_rewriter_style_width',
-  assessmentWidth: 'draft_rewriter_assessment_width',
-  comparisonSplit: 'draft_rewriter_comparison_split',
-};
 
 const DEFAULT_STYLE_PANEL_WIDTH = 360;
 const DEFAULT_ASSESSMENT_PANEL_WIDTH = 420;
@@ -288,7 +280,7 @@ export function DraftRewriter({ selectedModel = DEFAULT_MODEL, userSettings, onT
               className="flex-1 flex flex-col xl:flex-row md:h-full min-h-0 md:overflow-y-auto xl:overflow-hidden relative gap-2 xl:gap-0"
             >
               <PanelPair
-                storageKey={MINIMIZED_PANEL_KEYS.draftRewriter}
+                storageKey={STORAGE.minimizedPanel}
                 sideBySideFrom={1280}
                 handle={<PanelResizer {...resizer('assessment')} />}
                 left={{

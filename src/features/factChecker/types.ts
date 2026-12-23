@@ -5,7 +5,6 @@ export type ActiveToolMode = 'AUDITOR' | 'QUICK_CLAIM' | 'NOTES_TO_EMAIL' | 'SAV
 export type LeftViewMode = 'editor' | 'preScan' | 'highlighted';
 export type RightTab = 'sentences' | 'citedEmail' | 'docsList';
 export type StatusFilter = 'ALL' | 'MEANINGFUL' | 'VERIFIED' | 'ATTENTION';
-export type WorkspaceSource = 'quickReply' | 'rewriter' | 'closing' | 'escalation';
 
 export interface DomainPreset {
   id: string;
