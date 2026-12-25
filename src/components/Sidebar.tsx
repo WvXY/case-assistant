@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { GraduationCap, Keyboard, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, type LucideIcon } from 'lucide-react';
+import { ExternalLink, GraduationCap, Keyboard, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, type LucideIcon } from 'lucide-react';
 import { DIALOG_SKILLS, WORKSPACE_SKILLS, type ActiveModuleType, type DialogSkillId } from '@/src/skills/registry';
 import type { TabThemes } from '@/src/lib/tabThemes';
 
@@ -27,6 +27,27 @@ function BrandMark() {
     <div className="size-7 rounded-lg bg-brand text-primary-foreground flex items-center justify-center shrink-0">
       <Sparkles className="size-4" />
     </div>
+  );
+}
+
+function ProductionLink({ collapsed = false }: { collapsed?: boolean }) {
+  return (
+    <a
+      href="https://casestool.com/"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Production version (Googlers only, opens in a new tab)"
+      title="Production version (Googlers only) — I use this site for my daily casework."
+      className={`mx-2 mb-2 flex shrink-0 items-center justify-center gap-2.5 rounded-lg bg-brand-soft/50 px-2.5 py-2 text-brand transition-colors hover:bg-brand-soft ${FOCUS} ${collapsed ? '' : 'md:justify-start md:py-1.5'}`}
+    >
+      <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+      {!collapsed && (
+        <span className="flex items-center gap-2 md:flex-col md:items-start md:gap-0">
+          <span className="text-sm font-medium">Production version</span>
+          <span className="text-xs text-muted-foreground">Googlers only</span>
+        </span>
+      )}
+    </a>
   );
 }
 
@@ -78,6 +99,7 @@ export const Sidebar = memo(function Sidebar({
           {!isCollapsed && <span className="text-sm font-semibold tracking-tight truncate">Case Assistant</span>}
         </div>
 
+        <ProductionLink collapsed={isCollapsed} />
         <div className="px-2 pb-1">
           <button type="button" onClick={onSearch} aria-label="Command palette" title="Command palette (Ctrl/⌘ K)" data-tour="search"
             className={`${row()} bg-muted border border-border`}>
@@ -128,6 +150,7 @@ export const Sidebar = memo(function Sidebar({
             ))}
           </div>
         </div>
+        <ProductionLink />
         <nav aria-label="Tools" data-tour="tools" className="flex gap-1 px-2 pb-2 overflow-x-auto no-scrollbar">
           {WORKSPACE_SKILLS.map(({ id, label, Icon }) => (
             <button

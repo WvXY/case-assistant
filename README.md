@@ -1,5 +1,7 @@
 # Case Assistant
 
+**[Production version](https://casestool.com/) (Googlers only)** — I use this site for my daily casework.
+
 Turn a support thread into an evidence-backed case brief, a customer reply, and a separate internal note. Use the **web app** to work through a case, or take any of the **nine standalone Markdown skills** into another agent.
 
 [Try the examples](docs/showcase.md) · [Screenshot gallery](docs/showcase.md#screenshots) · [Quick start](#quick-start) · [Agent skills](#portable-agent-skills)
