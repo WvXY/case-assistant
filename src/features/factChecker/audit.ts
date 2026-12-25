@@ -1,6 +1,22 @@
 import type { ClaimLookupResult, FactCheckResult, FactCheckSentenceItem } from '@/src/lib/gemini';
 import type { CitationOutputFormat, FactCheckStats, StatusFilter, UniqueDoc } from './types';
 
+/** An incomplete audit can't be shown or scored reliably. The draft is stored separately. */
+export function parseSavedAudit(value: unknown): FactCheckResult | null {
+  const result = value as FactCheckResult | null;
+  if (!Array.isArray(result?.sentences) || !result.sentences.length ||
+      typeof result.summary !== 'string' || typeof result.citedEmail !== 'string' ||
+      typeof result.detectedLanguage !== 'string' || !Number.isFinite(result.overallScore)) return null;
+  const valid = result.sentences.every(s =>
+    Number.isFinite(s?.id) && typeof s.originalSentence === 'string' && typeof s.isMeaningful === 'boolean' &&
+    ['VERIFIED', 'NEEDS_NUANCE', 'INACCURATE', 'UNVERIFIED', 'CONVERSATIONAL'].includes(s.status) &&
+    Number.isFinite(s.confidence) && typeof s.explanation === 'string' && typeof s.suggestedRevision === 'string' &&
+    Array.isArray(s.citationNumbers) && Array.isArray(s.officialDocs) && s.officialDocs.every(doc =>
+      Number.isFinite(doc?.refIndex) && typeof doc.title === 'string' && typeof doc.url === 'string' &&
+      typeof doc.domain === 'string' && typeof doc.snippet === 'string'));
+  return valid ? result : null;
+}
+
 const isConversational = (s: FactCheckSentenceItem) => !s.isMeaningful || s.status === 'CONVERSATIONAL';
 
 export function auditStats(result: FactCheckResult | null): FactCheckStats {

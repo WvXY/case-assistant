@@ -17,9 +17,12 @@ async function startServer() {
   } else {
     const distPath = path.join(process.cwd(), 'dist');
     // Only serve frontend assets, never the server bundle or its source map.
-    app.use('/assets', express.static(path.join(distPath, 'assets')));
+    app.use('/assets', express.static(path.join(distPath, 'assets')), (_req, res) => {
+      // A stale chunk URL must not fall through to the HTML entry point.
+      res.status(404).set('Cache-Control', 'no-store').end();
+    });
     app.get('/{*all}', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+      res.set('Cache-Control', 'no-cache, must-revalidate').sendFile(path.join(distPath, 'index.html'));
     });
   }
 

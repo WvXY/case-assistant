@@ -122,7 +122,7 @@ export default function App() {
   const toolProps = { userSettings, selectedModel: resolveModel(userSettings.defaultModel) };
   const transfers = createTransfers(setActiveModule, toast.error);
   return (
-    <ErrorBoundary>
+    <>
       <Toaster position="top-center" theme={isDarkMode ? 'dark' : 'light'} />
       <TooltipProvider>
         <div data-layout-mode={userSettings.layoutMode || 'compact'} className="flex flex-col md:flex-row h-dvh bg-background text-foreground overflow-hidden font-sans relative">
@@ -130,14 +130,17 @@ export default function App() {
             isCollapsed={collapsed} onToggleSidebar={toggleSidebar} colors={tabThemes}
             onOpenTutorial={openTutorial} onOpenShortcuts={() => openDialog('shortcuts')} onSearch={() => openDialog('commands')} onOpenDialogSkill={openDialog} />
           <main className={`relative flex-1 flex min-h-0 min-w-0 overflow-hidden ${userSettings.layoutMode === 'comfortable' ? 'p-4 sm:p-6' : 'p-2 sm:p-3'}`}>
-            <Suspense fallback={<p role="status" className="m-auto text-sm text-muted-foreground">Loading workspace…</p>}>
-              {activeSkill ? (
-                <activeSkill.View {...toolProps} {...transfers} />
-              ) : (
-                <SettingsView activeTab={settingsTab} setActiveTab={setSettingsTab} userSettings={userSettings}
-                  setUserSettings={setUserSettings} onSave={saveSettings} isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} />
-              )}
-            </Suspense>
+            {/* A failed import or render must not lock the user out of the other tools. */}
+            <ErrorBoundary key={activeModule} toolName={activeSkill?.label ?? 'Settings'}>
+              <Suspense fallback={<p role="status" className="m-auto text-sm text-muted-foreground">Loading workspace…</p>}>
+                {activeSkill ? (
+                  <activeSkill.View {...toolProps} {...transfers} />
+                ) : (
+                  <SettingsView activeTab={settingsTab} setActiveTab={setSettingsTab} userSettings={userSettings}
+                    setUserSettings={setUserSettings} onSave={saveSettings} isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} />
+                )}
+              </Suspense>
+            </ErrorBoundary>
             {showTutorial && (
               <Tutorial onClose={() => setTutorial('done')} onShowStep={({ screen, settingsTab: tab }) => {
                 if (tab) setSettingsTab(tab);
@@ -145,13 +148,21 @@ export default function App() {
               }} />
             )}
           </main>
-          {dialog === 'commands' && <CommandPalette commands={commands} onClose={closeDialog} />}
-          <Suspense fallback={null}>
-            {dialogSkill && <dialogSkill.View {...toolProps} isOpen onClose={closeDialog} initialText={selectedText} />}
-            {dialog === 'shortcuts' && <ShortcutsDialog isOpen onClose={closeDialog} />}
-          </Suspense>
+          {dialog && (
+            <ErrorBoundary key={dialog} onDismissError={description => {
+              closeDialog();
+              const name = dialogSkill?.label ?? (dialog === 'commands' ? 'Command palette' : 'Keyboard shortcuts');
+              toast.error(`${name} could not open`, { description, id: 'dialog-error' });
+            }}>
+              <Suspense fallback={null}>
+                {dialog === 'commands' && <CommandPalette commands={commands} onClose={closeDialog} />}
+                {dialogSkill && <dialogSkill.View {...toolProps} isOpen onClose={closeDialog} initialText={selectedText} />}
+                {dialog === 'shortcuts' && <ShortcutsDialog isOpen onClose={closeDialog} />}
+              </Suspense>
+            </ErrorBoundary>
+          )}
         </div>
       </TooltipProvider>
-    </ErrorBoundary>
+    </>
   );
 }

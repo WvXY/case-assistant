@@ -1,4 +1,6 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { toast } from 'sonner';
+import { recoveryAdvice } from '@/src/lib/appErrors';
 
 export interface StorageCodec<T> {
   parse: (raw: string) => T | undefined;
@@ -64,7 +66,10 @@ export function usePersistentState<T>(
   useEffect(() => {
     try {
       localStorage.setItem(key, (codec ?? codecFor(value)).serialize(value));
-    } catch (_) {}
+    } catch {
+      // A single warning even if several fields fail to save at once.
+      toast.warning(recoveryAdvice.storage, { id: 'storage-warning' });
+    }
   }, [key, value]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return [value, setValue];

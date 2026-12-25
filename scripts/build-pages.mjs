@@ -26,3 +26,12 @@ await buildWorker({
 
 // Static files and page loads skip the Worker.
 await writeFile(`${outDir}/_routes.json`, JSON.stringify({ version: 1, include: ['/api/*'], exclude: [] }));
+
+// Without a scoped 404, Pages serves the SPA's HTML with status 200 for missing JS chunks.
+await writeFile(`${outDir}/assets/404.html`, 'Asset not found.\n');
+// Revalidate the entry page so it points at the current deployment's hashed assets.
+await writeFile(`${outDir}/_headers`, `/
+  Cache-Control: no-cache, must-revalidate
+/index.html
+  Cache-Control: no-cache, must-revalidate
+`);

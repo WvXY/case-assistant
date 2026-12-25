@@ -11,7 +11,8 @@ export class GeminiError extends Error {
 
 /** Maps a raw API/network error to a user-facing GeminiError and throws it. */
 export function handleGeminiError(error: any): never {
-  const message = error?.message || String(error);
+  if (error instanceof Error && error.name === 'AbortError') throw error;
+  const message = typeof error?.message === 'string' ? error.message : 'The request failed. Please try again.';
 
   if (isNetworkError(error)) {
     throw new GeminiError(SERVER_UNREACHABLE, 'UNKNOWN');

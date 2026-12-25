@@ -1,35 +1,48 @@
-import React, { Component } from 'react';
+import { Component, type ReactNode } from 'react';
 import { Button } from '@/src/components/ui/button';
+import { classifyFailure, recoveryAdvice, type Failure } from '@/src/lib/appErrors';
 
 export interface ErrorBoundaryProps {
-  children: React.ReactNode;
+  children: ReactNode;
+  toolName?: string;
+  /** Optional dialogs can close and report an error without replacing the current tool. */
+  onDismissError?: (advice: string) => void;
 }
 
 export interface ErrorBoundaryState {
-  hasError: boolean;
+  failure: Failure | null;
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  constructor(props: ErrorBoundaryProps) {
-    super(props);
-    this.state = { hasError: false };
+  state: ErrorBoundaryState = { failure: null };
+
+  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
+    return { failure: classifyFailure(error) };
   }
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  componentDidCatch() {
+    const { failure } = this.state;
+    if (failure) this.props.onDismissError?.(recoveryAdvice[failure]);
   }
 
   render() {
-    if (this.state.hasError) {
-      return (
-        <div className="flex flex-col items-center justify-center h-screen bg-neutral-50 p-4 text-center">
-          <h2 className="text-2xl font-medium text-neutral-900 mb-4">Application Error</h2>
-          <p className="text-neutral-600 mb-6 max-w-md">The workspace could not load. Reload and try again.</p>
-          <Button onClick={() => window.location.reload()}>Reload Application</Button>
-        </div>
-      );
-    }
+    const { children, toolName, onDismissError } = this.props;
+    const { failure } = this.state;
+    if (!failure) return children;
+    if (onDismissError) return null;
 
-    return this.props.children;
+    // React.lazy caches rejected imports. Remounting only helps with render failures.
+    const canRetry = failure === 'unexpected' || failure === 'network';
+    return (
+      <div role="alert" className={`flex flex-col items-center justify-center gap-3 bg-background p-4 text-center ${toolName ? 'flex-1' : 'min-h-dvh'}`}>
+        <h2 className="text-xl font-semibold text-foreground">{toolName ?? 'Case Assistant'} could not load</h2>
+        <p className="max-w-md text-sm text-muted-foreground">{recoveryAdvice[failure]}</p>
+        {toolName && <p className="text-sm text-muted-foreground">You can still choose another tool.</p>}
+        <div className="mt-2 flex flex-wrap justify-center gap-2">
+          {canRetry && <Button onClick={() => this.setState({ failure: null })}>Try again</Button>}
+          <Button variant={canRetry ? 'outline' : 'default'} onClick={() => window.location.reload()}>Reload page</Button>
+        </div>
+      </div>
+    );
   }
 }

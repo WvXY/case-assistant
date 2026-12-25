@@ -43,6 +43,12 @@ This publishes to the Pages project named in `wrangler.jsonc`, including a proje
 - **Limits:** Cloudflare's free plan allows 10 ms of CPU time per request, not counting time spent waiting for Gemini, and 100,000 requests a day. If larger requests fail, use a paid Workers plan.
 - **Regions:** the Worker usually runs near the user, and Gemini rejects requests from [unsupported regions](https://ai.google.dev/gemini-api/docs/available-regions).
 
+### If a module returns HTML after a deployment
+
+If Chrome reports `text/html` for a JavaScript module, hard-refresh the page first. An old tab may reference a file that no longer exists. The Pages build revalidates the entry page and [returns 404 for missing assets](https://developers.cloudflare.com/pages/configuration/serving-pages/) instead of routing them to the app. Deploy the entire Pages output together, including `_headers` and `assets/404.html`.
+
+If the problem persists, compare the failing `/assets/` filename in DevTools → Network with the deployed files. Check the response body and redirects: an app page, a sign-in page and a missing file require different fixes. Check custom-domain cache and rewrite rules before changing MIME settings. Never label HTML as JavaScript.
+
 ## Environment variables
 
 All of these are optional. Copy `.env.example` to `.env` to set them:

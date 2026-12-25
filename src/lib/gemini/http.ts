@@ -11,6 +11,19 @@ export interface DraftReview {
 
 const API_BASE = '/api/gemini';
 
+/** A proxy or SPA fallback can return an HTML page with a successful status. */
+async function checkResponse(res: Response, failureMessage: string) {
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    const detail = typeof data?.error === 'string' && data.error.trim();
+    throw new Error(detail || `HTTP ${res.status}: ${failureMessage}`);
+  }
+  if (/^text\/html\b/i.test(res.headers.get('content-type') ?? '')) {
+    await res.body?.cancel().catch(() => {});
+    throw new Error('The server returned a web page instead of data. Reload the page and try again.');
+  }
+}
+
 /** POSTs JSON to /api/gemini/<path> and returns the parsed JSON response. */
 export async function postJson<T>(path: string, body: unknown, failureMessage: string, signal?: AbortSignal): Promise<T> {
   const res = await apiFetch(`${API_BASE}${path}`, {
@@ -19,11 +32,14 @@ export async function postJson<T>(path: string, body: unknown, failureMessage: s
     body: JSON.stringify(body),
     signal,
   });
-  if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    throw new Error(errData.error || `HTTP ${res.status}: ${failureMessage}`);
+  await checkResponse(res, failureMessage);
+  try {
+    return await res.json();
+  } catch (error) {
+    // JSON parse exceptions can contain private fragments of the response.
+    if (error instanceof SyntaxError) throw new Error('The server returned unreadable data. Please try again.');
+    throw error;
   }
-  return res.json();
 }
 
 /** POSTs JSON to a server-sent-events endpoint and calls onEvent for each `data:` payload. */
@@ -34,11 +50,7 @@ export async function readSSEStream(path: string, body: unknown, onEvent: (event
     body: JSON.stringify(body),
   });
 
-  if (!res.ok) {
-    const errJson = await res.json().catch(() => ({}));
-    throw new Error(errJson.error || 'API request failed');
-  }
-
+  await checkResponse(res, 'API request failed');
   if (!res.body) throw new Error('No response stream available');
   await consumeStream(res.body, onEvent);
 }

@@ -11,7 +11,7 @@ import { useCopyFeedback } from '@/src/hooks/useCopyFeedback';
 import type { UserSettings } from '@/src/types';
 import { ANY_OFFICIAL_SCOPE, DEFAULT_SAVED_DOCS, sampleFactCheckEmail, type SavedOfficialDoc } from './data';
 import { summarizePreScan } from './preScan';
-import { auditStats, filterSentences, formatAuditOutput, mergeClaimLookup, uniqueDocs } from './audit';
+import { auditStats, filterSentences, formatAuditOutput, mergeClaimLookup, parseSavedAudit, uniqueDocs } from './audit';
 import type { ActiveToolMode, CitationOutputFormat, DomainPreset, LeftViewMode, RightTab, StatusFilter } from './types';
 import { ToolModeBar } from './ToolModeBar';
 import { QuickClaimPanel } from './QuickClaimPanel';
@@ -29,8 +29,10 @@ interface FactCheckerProps {
   onTransferToDraftRewriter?: (draftText: string) => void;
 }
 
-const savedDocsCodec = jsonCodec<SavedOfficialDoc[]>();
-const resultCodec = jsonCodec<FactCheckResult | null>();
+const savedDocsCodec = jsonCodec<SavedOfficialDoc[]>(value => Array.isArray(value)
+  ? value.filter(doc => typeof doc?.id === 'string' && typeof doc.title === 'string' && typeof doc.url === 'string')
+  : undefined);
+const resultCodec = jsonCodec(parseSavedAudit);
 
 export function FactChecker({ selectedModel, userSettings, onTransferToQuickReply, onTransferToDraftRewriter }: FactCheckerProps) {
   const [inputText, setInputText] = usePersistentState(STORAGE.input, '');
